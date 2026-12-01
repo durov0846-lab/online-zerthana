@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Онлайн Зертхана — Командалық квест</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; overflow: hidden; background: #0f172a; color: #fff; }
+  button { font-family: inherit; }
+  #login { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#0f172a,#1e3a8a); z-index: 20; }
+  .card { background: #1e293b; padding: 26px; border-radius: 16px; width: 350px; box-shadow: 0 10px 40px #0008; }
+  .card h1 { font-size: 22px; margin-bottom: 6px; }
+  .card p { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+  .card label { font-size: 13px; color: #cbd5e1; display: block; margin: 10px 0 5px; }
+  .card input, .card select { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; }
+  .colors { display: flex; gap: 7px; flex-wrap: wrap; }
+  .colors div { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; }
+  .colors div.sel { border-color: #fff; }
+  .btn { margin-top: 16px; width: 100%; padding: 11px; border: none; border-radius: 8px; background: #22c55e; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+  .btn.alt { background: #475569; font-size: 13px; margin-top: 8px; }
+  #teacherBox { display: none; }
+
+  .panel { position: fixed; background: #000b; border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.6; }
+  #hud { top: 12px; left: 12px; }
+  #board { top: 12px; right: 12px; min-width: 190px; }
+  #board h3 { font-size: 14px; margin-bottom: 4px; }
+  .teamRow { display: flex; justify-content: space-between; gap: 12px; font-weight: bold; }
+  #banner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: #000c; padding: 8px 18px; border-radius: 10px; font-size: 16px; font-weight: bold; text-align: center; }
+  #host { position: fixed; top: 120px; left: 12px; display: none; }
+  #host select { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 3px; }
+  #host button { margin-top: 6px; width: 100%; padding: 7px; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; }
+
+  #chat { position: fixed; bottom: 12px; left: 12px; width: 320px; background: #000a; border-radius: 10px; padding: 8px; }
+  #msgs { height: 130px; overflow-y: auto; font-size: 13px; margin-bottom: 6px; }
+  #msgs div { margin-bottom: 3px; }
+  #chatInput { width: 100%; padding: 8px; border-radius: 6px; border: none; background: #1e293b; color: #fff; }
+
+  /* Дөңгелек джойстик (телефон үшін) */
+  #joy { position: fixed; bottom: 28px; right: 28px; width: 140px; height: 140px; border-radius: 50%;
+         background: radial-gradient(circle, #ffffff18 0%, #ffffff30 70%, #ffffff50 100%); border: 2px solid #ffffff60;
+         touch-action: none; display: none; z-index: 5; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%;
+          background: radial-gradient(circle at 35% 35%, #ffffff, #94a3b8); box-shadow: 0 4px 12px #0007; pointer-events: none; }
+  #actBtn { position: fixed; bottom: 190px; right: 28px; display: none; padding: 14px 18px; border: none; border-radius: 12px; background: #f59e0b; color: #000; font-weight: bold; font-size: 15px; cursor: pointer; }
+
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .label { color: #fff; font-size: 13px; font-weight: bold; background: #0009; padding: 2px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-50%,-100%); position: absolute; }
+
+  #quiz { position: fixed; inset: 0; background: #000a; display: none; align-items: center; justify-content: center; z-index: 15; }
+  #quiz .box { background: #1e293b; border-radius: 16px; padding: 22px; width: min(460px, 92vw); }
+  #qStation { font-size: 13px; color: #93c5fd; margin-bottom: 6px; }
+  #qText { font-size: 18px; margin-bottom: 14px; line-height: 1.4; }
+  #qOpts button { display: block; width: 100%; margin-bottom: 8px; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 15px; text-align: left; cursor: pointer; }
+  #qOpts button:hover { background: #1e3a8a; }
+  #qResult { min-height: 22px; font-weight: bold; margin-top: 4px; }
+  #qClose { margin-top: 10px; background: #475569; }
+
+  #final { position: fixed; inset: 0; background: #000c; display: none; align-items: center; justify-content: center; z-index: 16; text-align: center; }
+  #final h1 { font-size: 40px; margin-bottom: 14px; }
+  #finalList { font-size: 20px; line-height: 1.8; }
+  /* Телефонда интерфейсті ықшамдау */
+  @media (pointer: coarse) {
+    .panel { font-size: 11px; padding: 6px 9px; line-height: 1.4; }
+    #hud div:nth-child(4), #hud div:nth-child(5) { display: none; }
+    #chat { width: 230px; padding: 5px; }
+    #msgs { height: 64px; font-size: 11px; }
+    #banner { font-size: 14px; padding: 5px 12px; }
+    #host { top: 90px; }
+  }
+  #rotateHint { display: none; position: fixed; inset: 0; background: #0f172aee; z-index: 30; align-items: center; justify-content: center; text-align: center; font-size: 20px; padding: 30px; }
+  @media (pointer: coarse) and (orientation: portrait) { #rotateHint { display: flex; } }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h1>🎓 Онлайн Зертхана</h1>
+    <p>Командалық квест: сұрақтарға жауап бер, жоғалған датчиктерді тап!</p>
+    <label>Атың</label>
+    <input id="nameInput" maxlength="16" placeholder="Мысалы: Асқар">
+    <label>Тобың</label>
+    <input id="groupInput" maxlength="12" value="АТП-24">
+    <label>Киімнің түсі</label>
+    <div class="colors" id="colors"></div>
+    <div id="teacherBox">
+      <label>Мұғалім коды</label>
+      <input id="teacherCode" type="password" placeholder="Код">
+    </div>
+    <button class="btn" id="joinBtn">Кіру ▶</button>
+    <button class="btn alt" id="teacherToggle">👩‍🏫 Мұғалім ретінде кіру</button>
+  </div>
+</div>
+
+<div class="panel" id="hud">
+  <div id="mode"></div>
+  <div>Онлайн: <b id="count">1</b></div>
+  <div>Командаң: <b id="myTeam">—</b></div>
+  <div>Жүру: W A S D / стрелкалар</div>
+  <div>Жауап беру: <b>E</b></div>
+</div>
+
+<div class="panel" id="board"><h3>🏆 Ұпайлар</h3><div id="scores">Ойын әлі басталған жоқ</div></div>
+<div id="banner">⏳ Мұғалім ойынды бастауын күтеміз...</div>
+
+<div class="panel" id="host">
+  <b>👩‍🏫 Мұғалім пульті</b><br>
+  Командалар: <select id="hTeams"><option>2</option><option selected>3</option><option>4</option></select><br>
+  Уақыт: <select id="hTime"><option value="180">3 мин</option><option value="300" selected>5 мин</option><option value="600">10 мин</option></select>
+  <button id="hStart" style="background:#22c55e">▶ Бастау (командаларға бөлу)</button>
+  <button id="hStop" style="background:#ef4444">■ Аяқтау</button>
+  <button id="hReset" style="background:#475569">↺ Қайта орнату</button>
+</div>
+
+<div id="chat">
+  <div id="msgs"></div>
+  <input id="chatInput" maxlength="120" placeholder="Хабарлама жаз да Enter бас...">
+</div>
+
+<div id="rotateHint">📱↻<br><br>Телефонды көлденең бұр —<br>ойнауға ыңғайлы болады</div>
+<div id="joy"><div id="knob"></div></div>
+<button id="actBtn">❓ Жауап беру</button>
+
+<div id="quiz"><div class="box">
+  <div id="qStation"></div>
+  <div id="qText"></div>
+  <div id="qOpts"></div>
+  <div id="qResult"></div>
+  <button class="btn" id="qClose">Жабу</button>
+</div></div>
+
+<div id="final"><div>
+  <h1 id="finalTitle"></h1>
+  <div id="finalList"></div>
+</div></div>
+
+<div id="labels"></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+// =====================================================================
+// 1) FIREBASE КІЛТТЕРІ — өз жобаңның деректерін қой.
+//    Бос қалса, ойын "ДЕМО" режимде (боттармен, офлайн) жұмыс істейді.
+// =====================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDCAzB4oaQgKr1paAYYJFw9wNaHXXL6Lsc",
+  authDomain: "durov-cc8ff.firebaseapp.com",
+  databaseURL: "https://durov-cc8ff-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "durov-cc8ff",
+  appId: ""          // ← Add app → </> кейін осында қой
+};
+const ONLINE = !!firebaseConfig.databaseURL;
+const TEACHER_CODE = "1234";   // мұғалім коды — өзгертуге болады
+
+// =====================================================================
+// 2) СҰРАҚТАР — өзгертуге, қосуға болады. correct = дұрыс жауаптың нөмірі (0-ден)
+// =====================================================================
+const STATIONS = [
+  { id: "multi", name: "⚡ Мультиметр", x: -8, z: -8, questions: [
+    { q: "Мультиметрмен кернеуді өлшеу үшін қай режимді таңдаймыз?", o: ["V (вольт)", "A (ампер)", "Ω (ом)", "Hz (герц)"], correct: 0 },
+    { q: "Амперметр тізбекке қалай қосылады?", o: ["Параллель", "Тізбектей", "Кез келген түрде", "Қосылмайды"], correct: 1 },
+    { q: "U = 12 В, R = 4 Ом. Ток күші I = ?", o: ["48 А", "8 А", "3 А", "16 А"], correct: 2 },
+  ]},
+  { id: "temp", name: "🌡 Температура датчигі", x: 8, z: -8, questions: [
+    { q: "Термопара қандай құбылысқа негізделген?", o: ["Фотоэффект", "Термоэлектрлік эффект (Зеебек)", "Пьезоэффект", "Магниттік индукция"], correct: 1 },
+    { q: "Pt100 датчигінің 0 °C-тағы кедергісі қанша?", o: ["10 Ом", "1000 Ом", "50 Ом", "100 Ом"], correct: 3 },
+    { q: "Температураның СИ жүйесіндегі негізгі бірлігі?", o: ["Кельвин", "Цельсий", "Фаренгейт", "Джоуль"], correct: 0 },
+  ]},
+  { id: "plc", name: "🔧 ПЛК стенді", x: -8, z: 8, questions: [
+    { q: "ПЛК деген не?", o: ["Программаланатын логикалық контроллер", "Пневматикалық клапан", "Қысым датчигі", "Қуат блогы"], correct: 0 },
+    { q: "Siemens ПЛК-ларын қай бағдарламада программалайды?", o: ["AutoCAD", "NI Multisim", "TIA Portal", "Excel"], correct: 2 },
+    { q: "LAD (Ladder) тілі қандай түрде жазылады?", o: ["Мәтіндік код", "Релелік-контактілі схема", "Кесте", "Блок-схема ғана"], correct: 1 },
+  ]},
+  { id: "press", name: "📈 Қысым датчигі", x: 8, z: 8, questions: [
+    { q: "Қысымның СИ жүйесіндегі бірлігі?", o: ["Ньютон", "Джоуль", "Паскаль", "Ватт"], correct: 2 },
+    { q: "Манометр нені өлшейді?", o: ["Артық қысымды", "Температураны", "Шығынды", "Деңгейді"], correct: 0 },
+    { q: "1 бар шамамен неше кПа?", o: ["10 кПа", "1 кПа", "1000 кПа", "100 кПа"], correct: 3 },
+  ]},
+];
+const POINTS_Q = 10, POINTS_ITEM = 15;
+
+// Жоғалған датчиктер (тапсырма) — орындары
+const ITEM_SPOTS = [[0,-15],[-15,0],[15,0],[0,15],[0,0],[-4,-4],[4,4]];
+
+const TEAM_COLORS = ["#ef4444","#3b82f6","#22c55e","#eab308"];
+const TEAM_NAMES  = ["🔴 Қызыл","🔵 Көк","🟢 Жасыл","🟡 Сары"];
+
+// ---------- Түс таңдау ----------
+const COLORS = ["#f97316","#06b6d4","#8b5cf6","#ec4899","#f8fafc","#334155","#a16207","#14b8a6"];
+let myColor = COLORS[Math.floor(Math.random()*COLORS.length)];
+const colorsDiv = document.getElementById("colors");
+COLORS.forEach(c => {
+  const d = document.createElement("div"); d.style.background = c;
+  if (c === myColor) d.classList.add("sel");
+  d.onclick = () => { myColor = c; [...colorsDiv.children].forEach(x=>x.classList.remove("sel")); d.classList.add("sel"); };
+  colorsDiv.appendChild(d);
+});
+let wantTeacher = false;
+document.getElementById("teacherToggle").onclick = () => {
+  wantTeacher = !wantTeacher;
+  document.getElementById("teacherBox").style.display = wantTeacher ? "block" : "none";
+};
+
+// ---------- 3D сахна ----------
+// Әлсіз құрылғыларға (телефон, ескі ноутбук) графиканы жеңілдету
+const LOW_GFX = matchMedia("(pointer: coarse)").matches || innerWidth < 900 || (navigator.hardwareConcurrency || 8) <= 4;
+const renderer = new THREE.WebGLRenderer({ antialias: !LOW_GFX });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(LOW_GFX ? 1 : Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = LOW_GFX ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#1e293b");
+scene.fog = new THREE.Fog("#1e293b", 40, 80);
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 200);
+
+scene.add(new THREE.HemisphereLight("#f8fafc", "#475569", 1.0));
+const sun = new THREE.DirectionalLight("#fff7ed", 1.6);
+sun.position.set(12, 24, 10); sun.castShadow = true;
+sun.shadow.mapSize.set(LOW_GFX ? 1024 : 2048, LOW_GFX ? 1024 : 2048);
+sun.shadow.camera.left = sun.shadow.camera.bottom = -24;
+sun.shadow.camera.right = sun.shadow.camera.top = 24;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+// Терезеден түсетін көгілдір жарық
+const winLight = new THREE.DirectionalLight("#bae6fd", 0.5);
+winLight.position.set(-20, 8, 0); scene.add(winLight);
+
+// Canvas арқылы текстура жасау (сурет файлдары керек емес)
+function canvasTex(w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
+const MAT = {
+  metal: M("#94a3b8", { metalness: 0.6, roughness: 0.35 }),
+  darkMetal: M("#334155", { metalness: 0.5, roughness: 0.4 }),
+  black: M("#111827"),
+  white: M("#f8fafc"),
+  worktop: M("#e5e7eb", { roughness: 0.4 }),
+  pipe: M("#9ca3af", { metalness: 0.7, roughness: 0.3 }),
+  red: M("#dc2626"),
+  green: M("#16a34a"),
+};
+const obstacles = [], staticLabels = [], animated = [];
+function addStaticLabel(text, pos, bg) {
+  const el = document.createElement("div"); el.className = "label"; el.style.background = bg; el.textContent = text;
+  document.getElementById("labels").appendChild(el); staticLabels.push({ el, pos });
+}
+function box(w, h, d, mat, x, y, z, parent = scene, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
+}
+function cyl(rt, rb, h, mat, x, y, z, parent = scene, seg = 16) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+
+// ===== Еден (плитка) =====
+const floorTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = "#d6dbe3"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(0,0,0,${Math.random()*0.04})`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); }
+  g.strokeStyle = "#aeb7c4"; g.lineWidth = 4; g.strokeRect(0, 0, w, h);
+});
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(20, 20);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55 }));
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+// Қауіпсіздік сызығы (сары-қара жолақ) ортада
+const stripeTex = canvasTex(256, 32, (g, w, h) => {
+  g.fillStyle = "#facc15"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#111827"; for (let x = -32; x < w; x += 32) { g.beginPath(); g.moveTo(x, h); g.lineTo(x+16, 0); g.lineTo(x+32, 0); g.lineTo(x+16, h); g.fill(); }
+});
+stripeTex.wrapS = THREE.RepeatWrapping; stripeTex.repeat.set(6, 1);
+for (const [w, d, x, z, r] of [[24, 0.3, 0, 0, 0], [24, 0.3, 0, 0, Math.PI/2]]) {
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: stripeTex }));
+  s.rotation.x = -Math.PI/2; s.rotation.z = r; s.position.set(x, 0.01, z); s.receiveShadow = true; scene.add(s);
+}
+
+// ===== Қабырғалар =====
+const WALL_H = 4;
+const wallTex = canvasTex(512, 256, (g, w, h) => {
+  g.fillStyle = "#eef2f7"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#334155"; g.fillRect(0, h*0.7, w, h*0.3);          // төменгі панель
+  g.fillStyle = "#0ea5e9"; g.fillRect(0, h*0.68, w, 6);             // көк жолақ
+  g.strokeStyle = "#475569"; g.lineWidth = 2;
+  for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, h*0.7); g.lineTo(x, h); g.stroke(); }
+});
+wallTex.wrapS = THREE.RepeatWrapping;
+function wall(w, x, z, rotY, h = WALL_H) {
+  const t = wallTex.clone(); t.needsUpdate = true; t.repeat.set(w/8, 1);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.4), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
+  m.position.set(x, h/2, z); m.rotation.y = rotY; m.receiveShadow = true; scene.add(m);
+}
+wall(40, 0, -20, 0); wall(40, 0, 20, Math.PI, 1.0);   // алдыңғы қабырға аласа — камера көруі үшін
+ wall(40, -20, 0, Math.PI/2); wall(40, 20, 0, -Math.PI/2);
+
+// Терезелер (сол жақ қабырға)
+const glassMat = new THREE.MeshBasicMaterial({ color: "#bae6fd" });
+for (const z of [-12, -4, 4, 12]) {
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.8), glassMat);
+  win.position.set(-19.78, 2.6, z); win.rotation.y = Math.PI/2; scene.add(win);
+  box(0.1, 0.1, 4.2, MAT.white, -19.75, 3.55, z, scene, false);
+  box(0.1, 0.1, 4.2, MAT.white, -19.75, 1.65, z, scene, false);
+  box(0.1, 1.9, 0.1, MAT.white, -19.75, 2.6, z, scene, false);
+}
+
+// ===== Тақта — тікелей ұпай кестесі көрсетіледі =====
+const boardCanvas = document.createElement("canvas"); boardCanvas.width = 1024; boardCanvas.height = 384;
+const boardTex = new THREE.CanvasTexture(boardCanvas); boardTex.colorSpace = THREE.SRGBColorSpace;
+function drawBoard() {
+  const g = boardCanvas.getContext("2d"), w = 1024, h = 384;
+  g.fillStyle = "#14532d"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#a16207"; g.lineWidth = 18; g.strokeRect(0, 0, w, h);
+  g.fillStyle = "#f8fafc"; g.font = "bold 54px Arial"; g.textAlign = "center";
+  g.fillText("ОНЛАЙН ЗЕРТХАНА", w/2, 80);
+  g.font = "30px Arial"; g.fillStyle = "#bbf7d0";
+  if (!game.teamCount) { g.fillText("Командалық квест • мұғалімді күтеміз...", w/2, 140); }
+  else {
+    const left = Math.max(0, Math.ceil((game.startedAt + game.duration*1000 - Date.now())/1000));
+    g.fillText(game.state === "finished" ? "🏁 Ойын аяқталды" : `Қалған уақыт: ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`, w/2, 135);
+    const list = [...Array(game.teamCount).keys()].map(t => ({ t, p: scores[t] || 0 }));
+    const maxP = Math.max(10, ...list.map(x => x.p));
+    list.forEach(({ t, p }, i) => {
+      const y = 180 + i*48;
+      g.textAlign = "left"; g.fillStyle = "#f8fafc"; g.font = "bold 30px Arial";
+      g.fillText(TEAM_NAMES[t].replace(/^\S+\s/, ""), 70, y + 26);
+      g.fillStyle = TEAM_COLORS[t]; g.fillRect(260, y, (w - 420) * p / maxP + 4, 34);
+      g.fillStyle = "#f8fafc"; g.textAlign = "right"; g.fillText(String(p), w - 60, y + 28);
+    });
+  }
+  boardTex.needsUpdate = true;
+}
+const board = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
+board.position.set(0, 2.3, -19.78); scene.add(board);
+
+// Плакаттар (артқы қабырға, тақтаның екі жағында)
+function poster(lines, color, x, z, rotY) {
+  const t = canvasTex(256, 340, (g, w, h) => {
+    g.fillStyle = "#fefce8"; g.fillRect(0, 0, w, h);
+    g.fillStyle = color; g.fillRect(0, 0, w, 64);
+    g.fillStyle = "#fff"; g.font = "bold 26px Arial"; g.textAlign = "center"; g.fillText(lines[0], w/2, 42);
+    g.fillStyle = "#111827";
+    lines.slice(1).forEach((l, i) => { g.font = i === 0 ? "bold 40px Arial" : "20px Arial"; g.fillText(l, w/2, 130 + i*44); });
+  });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.9), new THREE.MeshStandardMaterial({ map: t }));
+  p.position.set(x, 2.4, z); p.rotation.y = rotY; scene.add(p);
+}
+poster(["ОМ ЗАҢЫ", "U = I · R", "I = U / R", "R = U / I", "U — кернеу, В"], "#2563eb", -9.5, -19.78, 0);
+poster(["ҚАУІПСІЗДІК", "⚠", "Кернеу астында", "жұмыс істеме!", "Каска киіңіз"], "#dc2626", 12.5, -19.78, 0);
+poster(["КИП БЕЛГІЛЕРІ", "PI  TI", "P — қысым", "T — температура", "F — шығын, L — деңгей"], "#16a34a", 9.5, -19.78, 0);
+
+// Сағат
+const clockTex = canvasTex(128, 128, (g) => {
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill();
+  g.strokeStyle = "#111"; g.lineWidth = 6; g.stroke();
+  for (let i = 0; i < 12; i++) { const a = i*Math.PI/6; g.fillStyle = "#111"; g.fillRect(64 + Math.sin(a)*48 - 2, 64 - Math.cos(a)*48 - 2, 4, 4); }
+});
+const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ map: clockTex }));
+clockFace.position.set(-13, 3.1, -19.77); scene.add(clockFace);
+const hand = box(0.05, 0.45, 0.02, MAT.black, 0, 0.2, 0.01, new THREE.Group(), false);
+const handPivot = hand.parent; handPivot.position.set(-13, 3.1, -19.75); scene.add(handPivot);
+animated.push(dt => handPivot.rotation.z -= dt * 0.5);
+
+// ===== Құбырлар, вентильдер, манометр (оң жақ қабырға) =====
+for (const y of [3.0, 3.4]) {
+  const p = cyl(0.12, 0.12, 36, MAT.pipe, 19.6, y, 0); p.rotation.x = Math.PI/2;
+}
+for (const z of [-10, 0, 10]) {
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 20), MAT.red);
+  wheel.position.set(19.35, 3.0, z); wheel.rotation.y = Math.PI/2; scene.add(wheel);
+}
+// Қабырғадағы манометр
+const gaugeTex = canvasTex(128, 128, (g) => {
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill();
+  g.strokeStyle = "#1f2937"; g.lineWidth = 8; g.stroke();
+  g.strokeStyle = "#dc2626"; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 46, -0.5, 0.6); g.stroke();
+  g.fillStyle = "#111"; g.font = "bold 16px Arial"; g.textAlign = "center"; g.fillText("бар", 64, 100);
+});
+const wallGauge = new THREE.Mesh(new THREE.CircleGeometry(0.35, 32), new THREE.MeshBasicMaterial({ map: gaugeTex }));
+wallGauge.position.set(19.55, 3.0, 5); wallGauge.rotation.y = -Math.PI/2; scene.add(wallGauge);
+
+// ===== Басқару шкафтары (оң жақ қабырға) =====
+for (const z of [-6, -3.5]) {
+  const cab = new THREE.Group();
+  box(1.0, 2.6, 2.3, M("#cbd5e1", { metalness: 0.3 }), 0, 1.3, 0, cab);
+  box(0.02, 2.4, 0.02, MAT.darkMetal, -0.51, 1.3, 0, cab, false);
+  for (let i = 0; i < 3; i++) {
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: ["#22c55e","#eab308","#ef4444"][i] }));
+    led.position.set(-0.52, 2.2, -0.5 + i*0.5); cab.add(led);
+  }
+  cab.position.set(19.3, 0, z); scene.add(cab);
+  obstacles.push({ x: 19.3, z, hw: 0.8, hd: 1.4 });
+}
+// Өрт сөндіргіш
+cyl(0.18, 0.18, 0.8, MAT.red, 18.8, 0.4, 16); cyl(0.05, 0.05, 0.15, MAT.black, 18.8, 0.88, 16);
+
+// ===== Өсімдіктер =====
+function plant(x, z) {
+  cyl(0.35, 0.28, 0.6, M("#9a3412"), x, 0.3, z);
+  for (let i = 0; i < 5; i++) {
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35 + Math.random()*0.15, 0), M("#15803d"));
+    leaf.position.set(x + (Math.random()-0.5)*0.5, 0.9 + Math.random()*0.7, z + (Math.random()-0.5)*0.5);
+    leaf.castShadow = true; scene.add(leaf);
+  }
+  obstacles.push({ x, z, hw: 0.6, hd: 0.6 });
+}
+plant(-18.6, -18.6); plant(18.6, -18.6); plant(-18.6, 18.6); plant(18.6, 18.6);
+
+// ===== Командалық базалар (бұрыштарда) =====
+const TEAM_BASES = [[-14, 14], [14, 14], [-14, -14], [14, -14]];
+TEAM_BASES.forEach(([x, z], t) => {
+  const base = new THREE.Mesh(new THREE.CircleGeometry(2.6, 40), new THREE.MeshStandardMaterial({ color: TEAM_COLORS[t], transparent: true, opacity: 0.35 }));
+  base.rotation.x = -Math.PI/2; base.position.set(x, 0.02, z); scene.add(base);
+  const ringB = new THREE.Mesh(new THREE.RingGeometry(2.5, 2.7, 40), new THREE.MeshBasicMaterial({ color: TEAM_COLORS[t] }));
+  ringB.rotation.x = -Math.PI/2; ringB.position.set(x, 0.03, z); scene.add(ringB);
+  // Ту
+  cyl(0.05, 0.05, 2.6, MAT.metal, x, 1.3, z);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshStandardMaterial({ color: TEAM_COLORS[t], side: THREE.DoubleSide }));
+  flag.position.set(x + 0.47, 2.3, z); scene.add(flag);
+  animated.push(dt => { flag.rotation.y = Math.sin(performance.now()/400 + t) * 0.25; });
+});
+
+// ===== Зертхана үстелдері + әр станцияның өз құралы =====
+const stationFx = {};   // id -> { glow }
+function labTable(parent) {
+  box(4, 0.12, 2, MAT.worktop, 0, 1.0, 0, parent);
+  box(3.8, 0.06, 1.8, MAT.darkMetal, 0, 0.35, 0, parent);       // төменгі сөре
+  for (const [lx, lz] of [[-1.85,-0.85],[1.85,-0.85],[-1.85,0.85],[1.85,0.85]]) box(0.1, 1, 0.1, MAT.darkMetal, lx, 0.5, lz, parent);
+  box(0.6, 0.35, 0.45, M("#1d4ed8"), -1.3, 0.55, 0, parent);   // сөредегі қорап
+}
+function screenTex(text, bg = "#0f172a", fg = "#4ade80") {
+  return canvasTex(128, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = "bold 30px monospace"; g.textAlign = "center"; g.fillText(text, w/2, 43); });
+}
+const DEVICES = {
+  multi(g) {   // Мультиметр
+    const body = box(0.55, 0.85, 0.2, M("#facc15"), 0.2, 1.5, 0, g); body.rotation.x = -0.35;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshBasicMaterial({ map: screenTex("12.0V", "#a3e635", "#111827") }));
+    scr.position.set(0, 0.22, 0.101); body.add(scr);
+    const dial = cyl(0.13, 0.13, 0.05, MAT.black, 0, -0.1, 0.1, body); dial.rotation.x = Math.PI/2;
+    animated.push(dt => dial.rotation.y += dt*0.8);
+    const probeR = cyl(0.025, 0.025, 0.7, MAT.red, -0.6, 1.08, 0.4, g); probeR.rotation.z = Math.PI/2;
+    const probeB = cyl(0.025, 0.025, 0.7, MAT.black, -0.6, 1.08, 0.55, g); probeB.rotation.z = Math.PI/2;
+    box(0.7, 0.4, 0.5, M("#e5e7eb"), 1.3, 1.26, -0.3, g);       // қоректендіру блогы
+  },
+  temp(g) {    // Температура датчигі
+    const beaker = cyl(0.25, 0.22, 0.55, new THREE.MeshStandardMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.35, roughness: 0.1 }), -0.4, 1.34, 0, g, 24);
+    cyl(0.21, 0.19, 0.35, M("#ef4444", { emissive: "#7f1d1d" }), -0.4, 1.25, 0, g, 24);
+    cyl(0.02, 0.02, 0.9, MAT.metal, -0.4, 1.6, 0, g);            // зонд
+    box(0.03, 0.9, 0.03, MAT.darkMetal, -0.75, 1.5, 0, g);         // штатив
+    const disp = box(0.6, 0.4, 0.15, MAT.darkMetal, 0.6, 1.3, 0, g);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshBasicMaterial({ map: screenTex("23.5°C") }));
+    s.position.set(0, 0, 0.076); disp.add(s);
+  },
+  plc(g) {     // ПЛК стенді
+    box(2.4, 1.3, 0.1, M("#cbd5e1"), 0, 1.72, -0.75, g);
+    box(2.2, 0.06, 0.08, MAT.metal, 0, 1.75, -0.66, g);         // DIN рейка
+    const leds = [];
+    for (let i = 0; i < 7; i++) {
+      const mod = box(0.26, 0.6, 0.25, i === 0 ? M("#0e7490") : M("#334155"), -0.95 + i*0.3, 1.75, -0.55, g);
+      for (let k = 0; k < 3; k++) {
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), new THREE.MeshBasicMaterial({ color: "#22c55e" }));
+        led.position.set(-0.06 + k*0.06, 0.2, 0.13); mod.add(led); leds.push(led);
+      }
+    }
+    let tick = 0;
+    animated.push(dt => { tick += dt; if (tick > 0.3) { tick = 0; leds.forEach(l => l.material.color.set(Math.random() < 0.5 ? "#22c55e" : "#14532d")); } });
+    box(0.9, 0.05, 0.35, MAT.black, 0, 1.08, 0.45, g);           // пернетақта
+  },
+  press(g) {   // Қысым датчигі / манометр
+    const pipe = cyl(0.08, 0.08, 3.2, MAT.pipe, 0, 1.25, -0.4, g); pipe.rotation.z = Math.PI/2;
+    cyl(0.04, 0.04, 0.5, MAT.pipe, 0, 1.5, -0.4, g);
+    const gauge = new THREE.Group(); gauge.position.set(0, 1.95, -0.4); g.add(gauge);
+    const rim = cyl(0.38, 0.38, 0.12, MAT.metal, 0, 0, 0, gauge, 32); rim.rotation.x = Math.PI/2;
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.33, 32), new THREE.MeshBasicMaterial({ map: gaugeTex }));
+    face.position.z = 0.065; gauge.add(face);
+    const needlePivot = new THREE.Group(); needlePivot.position.z = 0.075; gauge.add(needlePivot);
+    box(0.025, 0.28, 0.01, MAT.red, 0, 0.12, 0, needlePivot, false);
+    animated.push(() => { needlePivot.rotation.z = -0.6 + Math.sin(performance.now()/700) * 0.5; });
+    const valve = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20), MAT.red);
+    valve.position.set(1.1, 1.45, -0.4); g.add(valve);
+  },
+};
+for (const st of STATIONS) {
+  const g = new THREE.Group(); g.position.set(st.x, 0, st.z); scene.add(g);
+  labTable(g);
+  (DEVICES[st.id] || (() => {}))(g);
+  // Орындықтар
+  for (const sx of [-1, 1]) { cyl(0.28, 0.28, 0.08, M("#0f172a"), sx*1.1, 0.65, 1.5, g); cyl(0.04, 0.04, 0.6, MAT.metal, sx*1.1, 0.32, 1.5, g); }
+  // Жақындағанда жанатын сақина
+  const glow = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.25, 48), new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.15 }));
+  glow.rotation.x = -Math.PI/2; glow.position.y = 0.03; g.add(glow);
+  stationFx[st.id] = { glow };
+  obstacles.push({ x: st.x, z: st.z, hw: 2.2, hd: 1.2 });
+  addStaticLabel(st.name, new THREE.Vector3(st.x, 2.9, st.z), "#1e40afcc");
+}
+
+// ===== Жоғалған датчиктер =====
+const itemMeshes = ITEM_SPOTS.map(([x, z]) => {
+  const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshStandardMaterial({ color: "#facc15", emissive: "#f59e0b", emissiveIntensity: 1.2 }));
+  m.position.set(x, 0.9, z); m.visible = false; m.castShadow = true; scene.add(m); return m;
+});
+
+// Ұшқындар (датчик табылғанда)
+const sparks = [];
+function burst(pos, color) {
+  for (let i = 0; i < 16; i++) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshBasicMaterial({ color, transparent: true }));
+    s.position.copy(pos);
+    s.userData.v = new THREE.Vector3((Math.random()-0.5)*6, Math.random()*5 + 2, (Math.random()-0.5)*6);
+    s.userData.life = 1; scene.add(s); sparks.push(s);
+  }
+}
+function updateSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i]; s.userData.life -= dt*1.2;
+    s.userData.v.y -= 12*dt; s.position.addScaledVector(s.userData.v, dt);
+    s.material.opacity = Math.max(0, s.userData.life); s.rotation.x += dt*5;
+    if (s.userData.life <= 0) { scene.remove(s); sparks.splice(i, 1); }
+  }
+}
+
+// ---------- Персонаж ----------
+function makeAvatar(color) {
+  const g = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color: "#f5c9a0" });
+  const cloth = new THREE.MeshStandardMaterial({ color });
+  const dark = new THREE.MeshStandardMaterial({ color: "#1f2937" });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; g.add(m); return m; };
+  add(new THREE.BoxGeometry(0.8,1,0.45), cloth, 0,1.35,0);
+  add(new THREE.BoxGeometry(0.6,0.6,0.6), skin, 0,2.15,0);
+  add(new THREE.BoxGeometry(0.62,0.12,0.62), dark, 0,2.45,0);
+  // Каска (команда түсімен боялады)
+  const helmetMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.35 });
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 8, 0, Math.PI*2, 0, Math.PI/2), helmetMat);
+  helmet.position.y = 2.4; helmet.scale.set(1, 0.75, 1); helmet.castShadow = true; g.add(helmet);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), helmetMat);
+  brim.position.set(0, 2.41, 0.06); g.add(brim);
+  add(new THREE.BoxGeometry(0.08,0.08,0.02), dark, -0.13,2.2,0.31);
+  add(new THREE.BoxGeometry(0.08,0.08,0.02), dark, 0.13,2.2,0.31);
+  const armL = add(new THREE.BoxGeometry(0.22,0.9,0.22), cloth, -0.52,1.35,0);
+  const armR = add(new THREE.BoxGeometry(0.22,0.9,0.22), cloth, 0.52,1.35,0);
+  const legL = add(new THREE.BoxGeometry(0.3,0.85,0.3), dark, -0.2,0.42,0);
+  const legR = add(new THREE.BoxGeometry(0.3,0.85,0.3), dark, 0.2,0.42,0);
+  // Команда сақинасы
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7,0.08,8,32), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+  ring.rotation.x = -Math.PI/2; ring.position.y = 0.05; ring.visible = false; g.add(ring);
+  g.userData = { armL, armR, legL, legR, ring, helmetMat, walk: 0 };
+  return g;
+}
+function setTeamRing(av, team) {
+  const r = av.userData.ring;
+  if (team === undefined || team === null) { r.visible = false; av.userData.helmetMat.color.set("#f8fafc"); return; }
+  r.visible = true; r.material.color.set(TEAM_COLORS[team]); av.userData.helmetMat.color.set(TEAM_COLORS[team]);
+}
+function animateWalk(av, moving, dt) {
+  const u = av.userData;
+  u.walk = moving ? u.walk + dt*10 : u.walk*0.8;
+  const s = Math.sin(u.walk)*0.6;
+  u.armL.rotation.x = s; u.armR.rotation.x = -s; u.legL.rotation.x = -s; u.legR.rotation.x = s;
+}
+function makeLabel(text) {
+  const el = document.createElement("div"); el.className = "label"; el.textContent = text;
+  document.getElementById("labels").appendChild(el); return el;
+}
+
+// ---------- Күй ----------
+const myId = Math.random().toString(36).slice(2,10);
+let me = null, myLabel = null, myName = "", myGroup = "", isTeacher = false;
+const st8 = { x: 0, z: 0, rot: 0 };
+const others = new Map();        // id -> {avatar,label,target,name,group}
+let game = { state: "lobby" };   // lobby | playing | finished
+let scores = {};                 // teamIdx -> points
+let answered = {};               // teamIdx -> {qid:true}
+let items = {};                  // idx -> takenByTeam (or undefined)
+const wrongLocal = new Set();    // мен қате жауап берген сұрақтар
+
+function myTeam() { return game.teams ? game.teams[myId] : undefined; }
+function teamOf(id) { return game.teams ? game.teams[id] : undefined; }
+
+function upsertOther(id, d) {
+  if (id === myId) return;
+  let o = others.get(id);
+  if (!o) {
+    const avatar = makeAvatar(d.color || "#888");
+    avatar.position.set(d.x||0, 0, d.z||0); scene.add(avatar);
+    o = { avatar, label: makeLabel(d.name) }; others.set(id, o);
+    addMsg("🟢", `${d.name} кірді`);
+  }
+  o.target = { x: d.x, z: d.z, rot: d.rot }; o.name = d.name; o.group = d.group;
+  refreshLabels(); updateCount();
+}
+function removeOther(id) {
+  const o = others.get(id); if (!o) return;
+  scene.remove(o.avatar); o.label.remove(); others.delete(id);
+  addMsg("🔴", `${o.name || "Біреу"} шықты`); updateCount();
+}
+function updateCount() { document.getElementById("count").textContent = others.size + 1; }
+function refreshLabels() {
+  for (const [id,o] of others) {
+    const t = teamOf(id);
+    o.label.textContent = o.name + (o.group ? ` (${o.group})` : "");
+    o.label.style.background = t !== undefined ? TEAM_COLORS[t] + "cc" : "#0009";
+    setTeamRing(o.avatar, t);
+  }
+  if (me) {
+    const t = myTeam();
+    myLabel.style.background = t !== undefined ? TEAM_COLORS[t] + "cc" : "#0009";
+    setTeamRing(me, t);
+    document.getElementById("myTeam").textContent = t !== undefined ? TEAM_NAMES[t] : "—";
+  }
+}
+
+// ---------- Чат ----------
+const msgs = document.getElementById("msgs");
+function addMsg(who, text) {
+  const div = document.createElement("div");
+  const b = document.createElement("b"); b.textContent = who + " ";
+  div.appendChild(b); div.appendChild(document.createTextNode(text));
+  msgs.appendChild(div); msgs.scrollTop = msgs.scrollHeight;
+}
+
+// =====================================================================
+// 3) ЖЕЛІ: Firebase (онлайн) немесе Local (демо) — бірдей интерфейс
+// =====================================================================
+let net = null;
+
+async function makeFirebaseNet() {
+  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const F = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+  const db = F.getDatabase(initializeApp(firebaseConfig));
+  const R = p => F.ref(db, p);
+  // Трафикті үнемдеу: аты/түсі бір рет (players), орны — қысқа жол "x|z|rot" (pos)
+  const myRef = R(`players/${myId}`), myPos = R(`pos/${myId}`);
+  const packPos = () => `${st8.x.toFixed(1)}|${st8.z.toFixed(1)}|${st8.rot.toFixed(1)}`;
+  await F.set(myRef, { name: myName, group: myGroup, color: myColor });
+  await F.set(myPos, packPos());
+  F.onDisconnect(myRef).remove();
+  F.onDisconnect(myPos).remove();
+
+  const lastPos = {};
+  const applyPos = (id, str) => {
+    const [x, z, rot] = String(str).split("|").map(Number);
+    lastPos[id] = { x, z, rot };
+    const o = others.get(id); if (o) o.target = { x, z, rot };
+  };
+  F.onChildAdded(R("players"), s => upsertOther(s.key, { ...s.val(), ...(lastPos[s.key] || { x: 0, z: 0, rot: 0 }) }));
+  F.onChildRemoved(R("players"), s => removeOther(s.key));
+  F.onChildAdded(R("pos"), s => applyPos(s.key, s.val()));
+  F.onChildChanged(R("pos"), s => applyPos(s.key, s.val()));
+  F.onChildAdded(F.query(R("chat"), F.limitToLast(20)), s => { const m = s.val(); addMsg(m.name + ":", m.text); });
+  F.onValue(R("game"), s => onGame(s.val() || { state: "lobby" }));
+  F.onValue(R("scores"), s => { scores = s.val() || {}; renderScores(); });
+  F.onValue(R("answered"), s => { answered = s.val() || {}; });
+  F.onValue(R("items"), s => { items = s.val() || {}; renderItems(); });
+
+  const claim = (path) => F.runTransaction(R(path), cur => cur ? undefined : true).then(r => r.committed);
+  return {
+    sendPos: () => F.set(myPos, packPos()),
+    sendChat: text => F.push(R("chat"), { name: myName, text }),
+    getPlayerIds: async () => Object.keys((await F.get(R("players"))).val() || {}),
+    setGame: g => F.set(R("game"), g),
+    resetAll: () => Promise.all([F.set(R("scores"), null), F.set(R("answered"), null), F.set(R("items"), null)]),
+    addScore: (team, pts) => F.runTransaction(R(`scores/${team}`), cur => (cur || 0) + pts),
+    claimAnswer: (team, qid) => claim(`answered/${team}/${qid}`),
+    claimItem: async (idx, team) => {
+      const r = await F.runTransaction(R(`items/${idx}`), cur => (cur === null || cur === undefined) ? team : undefined);
+      return r.committed;
+    },
+    joinLate: (id, team) => F.set(R(`game/teams/${id}`), team),
+  };
+}
+
+function makeLocalNet() {
+  // Демо: барлығы осы браузерде + 3 бот
+  const bots = [["Айбек","#3b82f6"],["Дана","#ec4899"],["Ерлан","#eab308"]].map(([name,color],i) =>
+    ({ id: "bot"+i, name, group: "БОТ", color, x: -4+i*4, z: 4, rot: 0, ang: Math.random()*6 }));
+  bots.forEach(b => upsertOther(b.id, b));
+  setInterval(() => bots.forEach(b => {
+    b.ang += (Math.random()-0.5)*0.8;
+    b.x = Math.max(-17, Math.min(17, b.x + Math.sin(b.ang)*0.6));
+    b.z = Math.max(-17, Math.min(17, b.z + Math.cos(b.ang)*0.6));
+    b.rot = b.ang; upsertOther(b.id, b);
+  }), 300);
+  // Боттар кейде ұпай алады
+  setInterval(() => {
+    if (game.state !== "playing") return;
+    const b = bots[Math.floor(Math.random()*bots.length)];
+    const t = teamOf(b.id);
+    if (t !== undefined && Math.random() < 0.5) { net.addScore(t, POINTS_Q); addMsg("🤖", `${b.name} дұрыс жауап берді!`); }
+  }, 9000);
+  const local = {
+    sendPos: () => {},
+    sendChat: text => addMsg(myName + ":", text),
+    getPlayerIds: async () => [myId, ...bots.map(b => b.id)],
+    setGame: async g => onGame(JSON.parse(JSON.stringify(g))),
+    resetAll: async () => { scores = {}; answered = {}; items = {}; renderScores(); renderItems(); },
+    addScore: async (team, pts) => { scores[team] = (scores[team] || 0) + pts; renderScores(); },
+    claimAnswer: async (team, qid) => { answered[team] = answered[team] || {}; if (answered[team][qid]) return false; answered[team][qid] = true; return true; },
+    claimItem: async (idx, team) => { if (items[idx] !== undefined) return false; items[idx] = team; renderItems(); return true; },
+    joinLate: async (id, team) => { game.teams[id] = team; refreshLabels(); },
+  };
+  return local;
+}
+
+// ---------- Ойын күйі ----------
+function onGame(g) {
+  const prev = game.state;
+  game = g;
+  if (game.state === "playing" && game.teams && myTeam() === undefined && !isTeacher) {
+    // Кеш кірген ойыншы — ең аз командаға қосылады
+    const counts = Array(game.teamCount).fill(0);
+    Object.values(game.teams).forEach(t => counts[t]++);
+    net.joinLate(myId, counts.indexOf(Math.min(...counts)));
+  }
+  if (prev !== "playing" && game.state === "playing") {
+    wrongLocal.clear();
+    const mt = myTeam();
+    if (mt !== undefined && me) {   // өз командаңның базасына көшу
+      st8.x = TEAM_BASES[mt][0] + (Math.random()-0.5)*2.5;
+      st8.z = TEAM_BASES[mt][1] + (Math.random()-0.5)*2.5;
+    }
+    addMsg("🚀", "Ойын басталды! Командаңмен бірге сұрақтарға жауап бер және сары датчиктерді жина!");
+  }
+  document.getElementById("final").style.display = game.state === "finished" ? "flex" : "none";
+  if (game.state === "finished") showFinal();
+  refreshLabels(); renderScores(); renderItems();
+}
+function renderScores() {
+  drawBoard();
+  const box = document.getElementById("scores");
+  if (!game.teamCount) { box.textContent = "Ойын әлі басталған жоқ"; return; }
+  box.innerHTML = "";
+  const list = [...Array(game.teamCount).keys()].map(t => ({ t, p: scores[t] || 0 })).sort((a,b) => b.p - a.p);
+  for (const { t, p } of list) {
+    const members = Object.values(game.teams || {}).filter(x => x === t).length;
+    const row = document.createElement("div"); row.className = "teamRow"; row.style.color = TEAM_COLORS[t];
+    row.innerHTML = `<span>${TEAM_NAMES[t]} (${members})</span><span>${p}</span>`;
+    box.appendChild(row);
+  }
+}
+function renderItems() {
+  itemMeshes.forEach((m, i) => { m.visible = game.state === "playing" && (items[i] === undefined || items[i] === null); });
+}
+function showFinal() {
+  const list = [...Array(game.teamCount || 0).keys()].map(t => ({ t, p: scores[t] || 0 })).sort((a,b) => b.p - a.p);
+  const best = list[0];
+  const tie = list.length > 1 && list[1].p === best.p;
+  document.getElementById("finalTitle").textContent = tie ? "🤝 Тең түсті!" : `🏆 ${TEAM_NAMES[best.t]} жеңді!`;
+  document.getElementById("finalList").innerHTML = list.map((x,i) => `<div style="color:${TEAM_COLORS[x.t]}">${i+1}. ${TEAM_NAMES[x.t]} — ${x.p} ұпай</div>`).join("");
+}
+
+// ---------- Мұғалім пульті ----------
+function shuffle(a) { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+document.getElementById("hStart").onclick = async () => {
+  const teamCount = +document.getElementById("hTeams").value;
+  const duration = +document.getElementById("hTime").value;
+  const ids = shuffle((await net.getPlayerIds()).filter(id => id !== myId));   // мұғалім командаға кірмейді
+  if (ids.length < teamCount) { alert(`Кемінде ${teamCount} оқушы керек (қазір ${ids.length})`); return; }
+  const teams = {}; ids.forEach((id, i) => teams[id] = i % teamCount);       // кездейсоқ, тең бөлу
+  await net.resetAll();
+  await net.setGame({ state: "playing", teamCount, duration, startedAt: Date.now(), teams, host: myId });
+};
+document.getElementById("hStop").onclick = () => { if (game.state === "playing") net.setGame({ ...game, state: "finished" }); };
+document.getElementById("hReset").onclick = async () => { await net.resetAll(); await net.setGame({ state: "lobby" }); };
+
+// ---------- Сұрақ терезесі ----------
+const quiz = document.getElementById("quiz");
+let quizOpen = false;
+function nextQuestion(station) {
+  const t = myTeam(); const done = (answered[t] || {});
+  return station.questions.map((q,i) => ({ ...q, qid: `${station.id}_${i}` }))
+    .find(q => !done[q.qid] && !wrongLocal.has(q.qid));
+}
+function openQuiz(station) {
+  const t = myTeam();
+  if (game.state !== "playing" || t === undefined) return;
+  const q = nextQuestion(station);
+  document.getElementById("qStation").textContent = station.name;
+  document.getElementById("qResult").textContent = "";
+  const opts = document.getElementById("qOpts"); opts.innerHTML = "";
+  if (!q) {
+    document.getElementById("qText").textContent = "✅ Бұл үстелдегі сұрақтар бітті! Басқа үстелге бар.";
+  } else {
+    document.getElementById("qText").textContent = q.q;
+    q.o.forEach((text, i) => {
+      const b = document.createElement("button"); b.textContent = `${"ABCD"[i]}) ${text}`;
+      b.onclick = async () => {
+        [...opts.children].forEach(x => x.disabled = true);
+        const res = document.getElementById("qResult");
+        if (i === q.correct) {
+          if (await net.claimAnswer(t, q.qid)) {
+            await net.addScore(t, POINTS_Q);
+            res.style.color = "#22c55e"; res.textContent = `✅ Дұрыс! +${POINTS_Q} ұпай командаға`;
+            net.sendChat(`✅ ${TEAM_NAMES[t]} командасы "${station.name}" сұрағына дұрыс жауап берді`);
+          } else { res.style.color = "#eab308"; res.textContent = "Командаластарың бұл сұраққа жауап беріп қойды 🙂"; }
+        } else {
+          wrongLocal.add(q.qid);
+          res.style.color = "#ef4444"; res.textContent = "❌ Қате. Бұл сұрақты енді командаласың шешсін!";
+        }
+        setTimeout(() => { if (quizOpen) openQuiz(station); }, 1500);
+      };
+      opts.appendChild(b);
+    });
+  }
+  quiz.style.display = "flex"; quizOpen = true;
+}
+function closeQuiz() { quiz.style.display = "none"; quizOpen = false; }
+document.getElementById("qClose").onclick = closeQuiz;
+
+let nearStation = null;
+const actBtn = document.getElementById("actBtn");
+actBtn.onclick = () => nearStation && openQuiz(nearStation);
+
+// ---------- Кіру ----------
+document.getElementById("joinBtn").onclick = async () => {
+  myName = document.getElementById("nameInput").value.trim() || "Студент";
+  myGroup = document.getElementById("groupInput").value.trim();
+  if (wantTeacher) {
+    if (document.getElementById("teacherCode").value !== TEACHER_CODE) { alert("Код қате"); return; }
+    isTeacher = true; myName = "👩‍🏫 " + myName;
+    document.getElementById("host").style.display = "block";
+  }
+  document.getElementById("login").style.display = "none";
+  st8.x = (Math.random()-0.5)*6; st8.z = (Math.random()-0.5)*6;
+  me = makeAvatar(myColor); me.position.set(st8.x, 0, st8.z); scene.add(me);
+  myLabel = makeLabel(`${myName} (сен)`);
+  try {
+    if (!ONLINE) throw new Error("demo");
+    net = await makeFirebaseNet();
+    document.getElementById("mode").textContent = "🟢 ОНЛАЙН";
+  } catch (e) {
+    if (ONLINE) { console.error(e); addMsg("⚠️", "Firebase-ке қосылмады, демо режим"); }
+    net = makeLocalNet();
+    document.getElementById("mode").textContent = "🟡 ДЕМО (боттармен)";
+    if (!isTeacher) {
+      // Демода мұғалім жоқ — ойынды 3 секундтан кейін өзі бастайды
+      addMsg("ℹ️", "Демо: ойын 3 секундтан соң автоматты басталады");
+      setTimeout(async () => {
+        const ids = shuffle(await net.getPlayerIds()); const teams = {};
+        ids.forEach((id,i) => teams[id] = i % 2);
+        net.setGame({ state: "playing", teamCount: 2, duration: 180, startedAt: Date.now(), teams, host: myId });
+      }, 3000);
+    }
+  }
+  refreshLabels();
+};
+
+// ---------- Басқару ----------
+const keys = {};
+addEventListener("keydown", e => {
+  if (document.activeElement.tagName === "INPUT") return;
+  keys[e.code] = true;
+  if (e.code === "KeyE" && nearStation && !quizOpen) openQuiz(nearStation);
+  if (e.code === "Escape") closeQuiz();
+});
+addEventListener("keyup", e => keys[e.code] = false);
+// ---------- Дөңгелек джойстик ----------
+const joyEl = document.getElementById("joy"), knob = document.getElementById("knob");
+const joy = { x: 0, y: 0, id: null };
+const IS_TOUCH = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+if (IS_TOUCH) joyEl.style.display = "block";
+function joyMove(e) {
+  const r = joyEl.getBoundingClientRect(), R = r.width/2 - 20;
+  let dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2);
+  const len = Math.hypot(dx, dy);
+  if (len > R) { dx = dx/len*R; dy = dy/len*R; }
+  knob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joy.x = dx/R; joy.y = dy/R;               // -1..1, ортасынан қашықтығы = жылдамдық
+}
+joyEl.addEventListener("pointerdown", e => { joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); });
+joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id) joyMove(e); });
+const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; };
+joyEl.addEventListener("pointerup", joyEnd); joyEl.addEventListener("pointercancel", joyEnd);
+const chatInput = document.getElementById("chatInput");
+chatInput.addEventListener("keydown", e => {
+  if (e.key === "Enter" && chatInput.value.trim() && net) { net.sendChat(chatInput.value.trim()); chatInput.value = ""; chatInput.blur(); }
+});
+function blocked(x, z) {
+  if (Math.abs(x) > 19 || Math.abs(z) > 19) return true;
+  return obstacles.some(o => Math.abs(x-o.x) < o.hw && Math.abs(z-o.z) < o.hd);
+}
+
+// ---------- Негізгі цикл ----------
+const clock = new THREE.Clock();
+let sendTimer = 0, lastSent = "", claiming = false, finishing = false, boardTimer = 0;
+const tmp = new THREE.Vector3();
+function placeLabel(el, pos) {
+  tmp.copy(pos).project(camera);
+  if (tmp.z > 1) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.style.left = ((tmp.x+1)/2*innerWidth) + "px";
+  el.style.top = ((1-tmp.y)/2*innerHeight) + "px";
+}
+function updateBanner() {
+  const b = document.getElementById("banner");
+  if (game.state === "playing") {
+    const left = Math.max(0, Math.ceil((game.startedAt + game.duration*1000 - Date.now())/1000));
+    b.textContent = `⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+    // Уақыт бітті — ойынды бастаған адам аяқтайды
+    if (left === 0 && game.host === myId && !finishing) {
+      finishing = true;
+      net.setGame({ ...game, state: "finished" }).finally(() => finishing = false);
+    }
+  } else if (game.state === "finished") b.textContent = "🏁 Ойын аяқталды";
+  else b.textContent = "⏳ Мұғалім ойынды бастауын күтеміз...";
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  updateBanner();
+
+  if (me) {
+    let dx = 0, dz = 0;
+    if (!quizOpen) {
+      if (keys.KeyW || keys.ArrowUp) dz -= 1;
+      if (keys.KeyS || keys.ArrowDown) dz += 1;
+      if (keys.KeyA || keys.ArrowLeft) dx -= 1;
+      if (keys.KeyD || keys.ArrowRight) dx += 1;
+    }
+    // Джойстик: кез келген бағыт, жылдамдық — саусақтың ортадан қашықтығына байланысты
+    let speedK = 1;
+    if (!quizOpen && Math.hypot(joy.x, joy.y) > 0.15) { dx = joy.x; dz = joy.y; speedK = Math.min(1, Math.hypot(joy.x, joy.y)); }
+    const moving = dx || dz;
+    if (moving) {
+      const len = Math.hypot(dx,dz), sp = 6*dt*speedK;
+      const nx = st8.x + dx/len*sp, nz = st8.z + dz/len*sp;
+      if (!blocked(nx, st8.z)) st8.x = nx;
+      if (!blocked(st8.x, nz)) st8.z = nz;
+      st8.rot = Math.atan2(dx, dz);
+    }
+    me.position.set(st8.x, 0, st8.z); me.rotation.y = st8.rot;
+    animateWalk(me, moving, dt);
+    camera.position.lerp(tmp.set(st8.x, 9, st8.z + 11), 0.1);
+    camera.lookAt(st8.x, 1, st8.z);
+    placeLabel(myLabel, tmp.set(st8.x, 2.9, st8.z));
+
+    // Үстелге жақынбыз ба?
+    const t = myTeam();
+    nearStation = (game.state === "playing" && t !== undefined)
+      ? STATIONS.find(s => Math.hypot(s.x - st8.x, s.z - st8.z) < 3.2) || null : null;
+    actBtn.style.display = nearStation && !quizOpen ? "block" : "none";
+
+    // Датчикті жинау
+    if (game.state === "playing" && t !== undefined && !claiming) {
+      itemMeshes.forEach(async (m, i) => {
+        if (!m.visible || claiming) return;
+        if (Math.hypot(m.position.x - st8.x, m.position.z - st8.z) < 1.2) {
+          claiming = true; m.visible = false; burst(m.position.clone(), TEAM_COLORS[t]);
+          if (await net.claimItem(i, t)) {
+            await net.addScore(t, POINTS_ITEM);
+            net.sendChat(`📡 ${myName} жоғалған датчикті тапты! ${TEAM_NAMES[t]} +${POINTS_ITEM}`);
+          }
+          claiming = false;
+        }
+      });
+    }
+
+    sendTimer += dt;
+    // Секундына 4 рет, тек қозғалғанда (тегін лимитті үнемдеу үшін)
+    const sig = `${st8.x.toFixed(1)},${st8.z.toFixed(1)},${st8.rot.toFixed(1)}`;
+    if (sendTimer > 0.25 && sig !== lastSent && net) { net.sendPos(); lastSent = sig; sendTimer = 0; }
+  }
+
+  for (const o of others.values()) {
+    const a = o.avatar, tg = o.target; if (!tg) continue;
+    const bx = a.position.x, bz = a.position.z;
+    a.position.x += (tg.x - a.position.x) * Math.min(1, dt*10);
+    a.position.z += (tg.z - a.position.z) * Math.min(1, dt*10);
+    a.rotation.y = tg.rot || 0;
+    animateWalk(a, Math.hypot(a.position.x-bx, a.position.z-bz) > 0.005, dt);
+    placeLabel(o.label, tmp.set(a.position.x, 2.9, a.position.z));
+  }
+  // Анимациялар: ПЛК шамдары, манометр, сағат, жалаулар, ұшқындар
+  animated.forEach(f => f(dt));
+  updateSparks(dt);
+  boardTimer += dt; if (boardTimer > 1) { boardTimer = 0; drawBoard(); }
+  for (const s of STATIONS) {
+    const fx = stationFx[s.id]; const near = nearStation === s;
+    fx.glow.material.opacity = near ? 0.55 + Math.sin(performance.now()/150)*0.25 : 0.15;
+    fx.glow.material.color.set(near ? "#facc15" : "#38bdf8");
+  }
+  itemMeshes.forEach(m => { m.rotation.y += dt*2; m.position.y = 0.9 + Math.sin(performance.now()/300)*0.15; });
+  for (const s of staticLabels) placeLabel(s.el, s.pos);
+  renderer.render(scene, camera);
+}
+camera.position.set(0, 9, 11); camera.lookAt(0, 1, 0);
+loop();
+addEventListener("resize", () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
