@@ -27,7 +27,7 @@
   #board h3 { font-size: 14px; margin-bottom: 4px; }
   .teamRow { display: flex; justify-content: space-between; gap: 12px; font-weight: bold; }
   #banner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: #000c; padding: 8px 18px; border-radius: 10px; font-size: 16px; font-weight: bold; text-align: center; }
-  #host { position: fixed; top: 120px; left: 12px; display: none; }
+  #host { position: fixed; top: 120px; left: 12px; display: none; z-index: 18; }
   #host select { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 3px; }
   #host button { margin-top: 6px; width: 100%; padding: 7px; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; }
 
@@ -55,6 +55,40 @@
   #qOpts button:hover { background: #1e3a8a; }
   #qResult { min-height: 22px; font-weight: bold; margin-top: 4px; }
   #qClose { margin-top: 10px; background: #475569; }
+  #quiz .box { max-height: 96vh; overflow-y: auto; }
+  #quiz .box.wide { width: min(700px, 96vw); padding: 16px; }
+  #quiz .box.wide #qText { font-size: 16px; margin-bottom: 8px; }
+
+  /* ===== Схема жинау ===== */
+  .circ { width: 100%; max-height: 44vh; background: #0b1220; border-radius: 10px; display: block; margin-bottom: 8px; }
+  .wire { fill: none; stroke: #64748b; stroke-width: 3; stroke-linejoin: round; }
+  .circ.on .wire { stroke: #facc15; stroke-dasharray: 10 8; animation: flow .6s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -18; } }
+  .node { fill: #94a3b8; }
+  .circ.on .node { fill: #facc15; }
+  .sym { stroke: #e2e8f0; fill: none; stroke-linecap: round; }
+  .circ.on .lightable circle, .circ.on .lightable polygon { fill: #fde047; }
+  .circ.on .lightable rect { fill: #166534; }
+  .sbox { fill: #0b1220; stroke: #38bdf8; stroke-width: 2; stroke-dasharray: 6 4; cursor: pointer; }
+  .slot { cursor: pointer; }
+  .slot.filled .sbox { stroke: #334155; stroke-dasharray: none; }
+  .slot.bad .sbox { stroke: #ef4444; stroke-width: 3; stroke-dasharray: none; }
+  .slot.good .sbox { stroke: #22c55e; stroke-width: 3; stroke-dasharray: none; }
+  .slot.empty:hover .sbox, .slot.ready .sbox { stroke: #facc15; }
+  .slotNum { fill: #38bdf8; font-size: 14px; font-weight: bold; }
+  #parts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  #qOpts #parts button { width: auto; margin: 0; text-align: left; }
+  #qOpts .row2 button { margin: 0; text-align: center; border: none; }
+  #qOpts .row2 .btn { background: #22c55e; } #qOpts .row2 .btn.alt { background: #475569; }
+  #parts button { background: #0f172a; border: 2px solid #334155; border-radius: 8px; color: #fff; padding: 3px 8px 3px 3px;
+                  display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; }
+  #parts button svg { width: 58px; height: 30px; }
+  #parts button.sel { border-color: #facc15; background: #422006; }
+  #parts button:disabled { opacity: .3; cursor: default; }
+  #qHint { font-size: 13px; color: #fbbf24; margin-bottom: 8px; }
+  .row2 { display: flex; gap: 8px; }
+  .row2 .btn { margin-top: 0; }
+  @media (pointer: coarse) { #parts button { font-size: 11px; } #parts button svg { width: 44px; height: 24px; } .circ { max-height: 40vh; } }
 
   #final { position: fixed; inset: 0; background: #000c; display: none; align-items: center; justify-content: center; z-index: 16; text-align: center; }
   #final h1 { font-size: 40px; margin-bottom: 14px; }
@@ -77,7 +111,7 @@
 <div id="login">
   <div class="card">
     <h1>🎓 Онлайн Зертхана</h1>
-    <p>Командалық квест: сұрақтарға жауап бер, жоғалған датчиктерді тап!</p>
+    <p>Командалық квест: сұрақтарға жауап бер, электр схемаларын жина, жоғалған датчиктерді тап!</p>
     <label>Атың</label>
     <input id="nameInput" maxlength="16" placeholder="Мысалы: Асқар">
     <label>Тобың</label>
@@ -133,6 +167,7 @@
 <div id="final"><div>
   <h1 id="finalTitle"></h1>
   <div id="finalList"></div>
+  <button class="btn alt" id="finalClose" style="width:200px;margin:18px auto 0">Жабу</button>
 </div></div>
 
 <div id="labels"></div>
@@ -166,24 +201,97 @@ const STATIONS = [
     { q: "Мультиметрмен кернеуді өлшеу үшін қай режимді таңдаймыз?", o: ["V (вольт)", "A (ампер)", "Ω (ом)", "Hz (герц)"], correct: 0 },
     { q: "Амперметр тізбекке қалай қосылады?", o: ["Параллель", "Тізбектей", "Кез келген түрде", "Қосылмайды"], correct: 1 },
     { q: "U = 12 В, R = 4 Ом. Ток күші I = ?", o: ["48 А", "8 А", "3 А", "16 А"], correct: 2 },
+    { q: "Кедергіні өлшер алдында тізбекті не істеу керек?", o: ["Кернеуді арттыру", "Қоректен ажырату", "Жерге қосу", "Ештеңе істемеу"], correct: 1 },
+    { q: "Вольтметр тізбекке қалай қосылады?", o: ["Тізбектей", "Параллель", "Аралас", "Қосылмайды"], correct: 1 },
   ]},
   { id: "temp", name: "🌡 Температура датчигі", x: 8, z: -8, questions: [
     { q: "Термопара қандай құбылысқа негізделген?", o: ["Фотоэффект", "Термоэлектрлік эффект (Зеебек)", "Пьезоэффект", "Магниттік индукция"], correct: 1 },
     { q: "Pt100 датчигінің 0 °C-тағы кедергісі қанша?", o: ["10 Ом", "1000 Ом", "50 Ом", "100 Ом"], correct: 3 },
     { q: "Температураның СИ жүйесіндегі негізгі бірлігі?", o: ["Кельвин", "Цельсий", "Фаренгейт", "Джоуль"], correct: 0 },
+    { q: "Биметалл термометр немен жұмыс істейді?", o: ["Екі металдың әртүрлі ұлғаюымен", "Сынаптың ұлғаюымен", "Жарықтың сынуымен", "Магнит өрісімен"], correct: 0 },
+    { q: "0 °C неше кельвинге тең?", o: ["0 K", "100 K", "273,15 K", "373 K"], correct: 2 },
   ]},
   { id: "plc", name: "🔧 ПЛК стенді", x: -8, z: 8, questions: [
     { q: "ПЛК деген не?", o: ["Программаланатын логикалық контроллер", "Пневматикалық клапан", "Қысым датчигі", "Қуат блогы"], correct: 0 },
     { q: "Siemens ПЛК-ларын қай бағдарламада программалайды?", o: ["AutoCAD", "NI Multisim", "TIA Portal", "Excel"], correct: 2 },
     { q: "LAD (Ladder) тілі қандай түрде жазылады?", o: ["Мәтіндік код", "Релелік-контактілі схема", "Кесте", "Блок-схема ғана"], correct: 1 },
+    { q: "ПЛК-ның дискретті кірісіне не қосылады?", o: ["Батырма немесе соңғы ажыратқыш", "Қозғалтқыш", "Контактор катушкасы", "Сигнал шамы"], correct: 0 },
+    { q: "ПЛК жұмыс циклінің дұрыс реті?", o: ["Шығыс → бағдарлама → кіріс", "Кірістерді оқу → бағдарлама → шығыстарды жазу", "Бағдарлама → кіріс → шығыс", "Тек бағдарлама орындалады"], correct: 1 },
   ]},
   { id: "press", name: "📈 Қысым датчигі", x: 8, z: 8, questions: [
     { q: "Қысымның СИ жүйесіндегі бірлігі?", o: ["Ньютон", "Джоуль", "Паскаль", "Ватт"], correct: 2 },
     { q: "Манометр нені өлшейді?", o: ["Артық қысымды", "Температураны", "Шығынды", "Деңгейді"], correct: 0 },
     { q: "1 бар шамамен неше кПа?", o: ["10 кПа", "1 кПа", "1000 кПа", "100 кПа"], correct: 3 },
+    { q: "4–20 мА сигналында 4 мА нені білдіреді?", o: ["Шкаланың басын (0 %)", "Ақауды", "Шкаланың соңын (100 %)", "Қоректің жоқтығын"], correct: 0 },
+    { q: "Абсолют қысым неге тең?", o: ["Артық қысым − атмосфералық", "Артық қысым + атмосфералық", "Тек атмосфералық қысымға", "Вакуумға"], correct: 1 },
   ]},
+  // Схема жинау үстелі — сұрақтардың орнына CIRCUITS тапсырмалары
+  { id: "circ", type: "circuit", name: "🔌 Схема жинау", x: 0, z: -12 },
 ];
 const POINTS_Q = 10, POINTS_ITEM = 15;
+
+// =====================================================================
+// 2б) «СХЕМАНЫ ЖИНА» ТАПСЫРМАЛАРЫ
+//     slots: [x, y, бағыт ("h" көлденең, "v" тік, "b" блок), керек бөлшек]
+//     any: true — тізбектей қосылған бөлшектердің реті маңызды емес
+// =====================================================================
+const PARTS = {
+  bat:   { name: "Батарея", sym: "bat" },
+  sw:    { name: "Кілт", sym: "sw" },
+  lamp:  { name: "Шам", sym: "lamp" },
+  res:   { name: "Резистор", sym: "res" },
+  cap:   { name: "Конденсатор", sym: "cap" },
+  led:   { name: "Жарықдиод", sym: "led" },
+  amm:   { name: "Амперметр", sym: "amm" },
+  volt:  { name: "Вольтметр", sym: "volt" },
+  stop:  { name: "«Тоқта» (NC)", sym: "nc" },
+  start: { name: "«Іске қосу» (NO)", sym: "no" },
+  coil:  { name: "KM катушкасы", sym: "coil" },
+  kmc:   { name: "KM контактісі", sym: "kmc" },
+  tt:    { name: "Датчик (TT)", sym: "blk", text: "TT датчик" },
+  plcB:  { name: "ПЛК", sym: "blk", text: "ПЛК" },
+  valve: { name: "Клапан", sym: "blk", text: "Клапан" },
+  pi:    { name: "Манометр", sym: "blk", text: "Манометр" },
+  mot:   { name: "Қозғалтқыш", sym: "blk", text: "M қозғ." },
+};
+const CIRCUITS = [
+  { title: "Шамды жақ", pts: 20, any: true, h: 250,
+    task: "Батарея, кілт және шамнан тұратын қарапайым тізбекті жина.",
+    hint: "Тізбек тұйық болуы керек: қорек көзі → кілт → шам. Артық бөлшектер бар!",
+    wires: ["60,60 360,60 360,200 60,200 60,60"],
+    slots: [[60,130,"v","bat"], [210,60,"h","sw"], [360,130,"v","lamp"]],
+    palette: ["cap","lamp","bat","volt","sw"] },
+  { title: "Ток пен кернеуді өлше", pts: 20, h: 270,
+    task: "Шамның тогы мен кернеуін өлшеу үшін аспаптарды дұрыс орындарына қой.",
+    hint: "Амперметр тізбектей қосылады, вольтметр шамға параллель қосылады.",
+    wires: ["60,60 360,60 360,200 60,200 60,60", "150,200 150,245 270,245 270,200"],
+    nodes: [[150,200],[270,200]],
+    fixed: [[60,130,"v","bat"], [210,200,"h","lamp"]],
+    slots: [[210,60,"h","amm"], [210,245,"h","volt"]],
+    palette: ["volt","res","amm","sw"] },
+  { title: "Жарықдиодты қос", pts: 20, any: true, h: 250,
+    task: "Жарықдиод күйіп кетпеуі үшін тізбекті дұрыс жина.",
+    hint: "Жарықдиодқа әрқашан ток шектеуші резистор тізбектей қосылады.",
+    wires: ["60,60 360,60 360,200 60,200 60,60"],
+    fixed: [[60,130,"v","bat"], [210,200,"h","sw"]],
+    slots: [[210,60,"h","res"], [360,130,"v","led"]],
+    palette: ["led","cap","res","amm"] },
+  { title: "Пештің температурасын реттеу", pts: 20, h: 190,
+    task: "Автоматты реттеу жүйесін ретімен құрастыр: өлшеу → басқару → орындау.",
+    hint: "Алдымен датчик өлшейді, ПЛК шешім қабылдайды, клапан газды ашады/жабады.",
+    wires: ["15,90 405,90"], arrows: [157, 282, 407],
+    texts: [[210,150,"Объект: пеш (топка) — газ клапан арқылы беріледі"]],
+    slots: [[85,90,"b","tt"], [210,90,"b","plcB"], [335,90,"b","valve"]],
+    palette: ["valve","pi","tt","mot","plcB"] },
+  { title: "Қозғалтқышты іске қосу (Пуск–Стоп)", pts: 30, h: 220,
+    task: "Контакторды басқару схемасын жина: батырмалар, KM катушкасы және өзін-өзі ұстау контактісі.",
+    hint: "«Тоқта» (NC) — бірінші, сосын «Іске қосу» (NO). KM контактісі «Іске қосуға» параллель тұрады. Соңында — KM катушкасы.",
+    wires: ["40,30 40,200", "390,30 390,200", "40,90 390,90", "150,90 150,165 250,165 250,90"],
+    nodes: [[40,90],[390,90],[150,90],[250,90]],
+    texts: [[40,22,"L"], [390,22,"N"]],
+    slots: [[95,90,"h","stop"], [200,90,"h","start"], [200,165,"h","kmc"], [320,90,"h","coil"]],
+    palette: ["kmc","coil","start","lamp","stop"] },
+];
 
 // Жоғалған датчиктер (тапсырма) — орындары
 const ITEM_SPOTS = [[0,-15],[-15,0],[15,0],[0,15],[0,0],[-4,-4],[4,4]];
@@ -492,7 +600,53 @@ const DEVICES = {
     const valve = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20), MAT.red);
     valve.position.set(1.1, 1.45, -0.4); g.add(valve);
   },
+  circ(g) {    // Схема жинау: макет тақта, батарея, сымдар, үлкен шам
+    const bbTex = canvasTex(256, 144, (c, w, h) => {
+      c.fillStyle = "#f8fafc"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "#ef4444"; c.fillRect(8, 8, w - 16, 3); c.fillStyle = "#3b82f6"; c.fillRect(8, h - 11, w - 16, 3);
+      c.fillStyle = "#475569";
+      for (let x = 14; x < w - 8; x += 9) for (let y = 22; y < h - 18; y += 9) if (Math.abs(y - h/2) > 6) c.fillRect(x, y, 3, 3);
+    });
+    const bb = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.95), [MAT.white, MAT.white, new THREE.MeshStandardMaterial({ map: bbTex }), MAT.white, MAT.white, MAT.white]);
+    bb.position.set(0.1, 1.09, 0.15); bb.castShadow = bb.receiveShadow = true; g.add(bb);
+    box(0.28, 0.5, 0.2, M("#1d4ed8"), -1.3, 1.31, 0.1, g);                  // батарея
+    box(0.12, 0.06, 0.12, MAT.red, -1.3, 1.59, 0.1, g);
+    // Түрлі түсті сымдар (тақтаның үстінде)
+    [["#ef4444", -0.3, 0.0], ["#22c55e", 0.2, 0.25], ["#eab308", 0.5, -0.05], ["#3b82f6", -0.1, 0.4]].forEach(([c, x, z]) => {
+      const w = cyl(0.015, 0.015, 0.5, M(c), x, 1.14, z, g, 6); w.rotation.z = Math.PI/2; w.rotation.y = Math.random();
+    });
+    for (let i = 0; i < 4; i++) box(0.12, 0.04, 0.04, M("#a16207"), -0.4 + i*0.3, 1.14, -0.15, g);   // резисторлар
+    // Үлкен шам — команда схема жинағанда жанады
+    cyl(0.03, 0.03, 1.0, MAT.darkMetal, 1.4, 1.55, -0.5, g);
+    cyl(0.12, 0.14, 0.18, MAT.metal, 1.4, 2.1, -0.5, g);
+    circuitBulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14), new THREE.MeshStandardMaterial({ color: "#e5e7eb", transparent: true, opacity: 0.85, roughness: 0.1, emissive: "#000000" }));
+    circuitBulb.position.set(1.4, 2.42, -0.5); circuitBulb.castShadow = true; g.add(circuitBulb);
+    // Кішкене плакат-схема (стендте)
+    const schTex = canvasTex(256, 160, (c, w, h) => {
+      c.fillStyle = "#fefce8"; c.fillRect(0, 0, w, h);
+      c.strokeStyle = "#111827"; c.lineWidth = 4; c.strokeRect(40, 30, 176, 100);
+      c.fillStyle = "#fefce8"; c.fillRect(110, 20, 36, 20); c.fillRect(200, 60, 32, 40);
+      c.beginPath(); c.moveTo(118, 14); c.lineTo(118, 46); c.moveTo(138, 22); c.lineTo(138, 38); c.stroke();
+      c.beginPath(); c.arc(216, 80, 14, 0, 7); c.stroke();
+      c.beginPath(); c.moveTo(206, 70); c.lineTo(226, 90); c.moveTo(226, 70); c.lineTo(206, 90); c.stroke();
+      c.fillStyle = "#1e3a8a"; c.font = "bold 20px Arial"; c.textAlign = "center"; c.fillText("СХЕМА", 128, 152);
+    });
+    const sch = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), new THREE.MeshStandardMaterial({ map: schTex }));
+    sch.position.set(-0.6, 1.6, -0.85); sch.rotation.x = -0.15; g.add(sch);
+    box(1.05, 0.04, 0.04, MAT.darkMetal, -0.6, 1.28, -0.85, g);
+  },
 };
+let circuitBulb = null;
+function updateCircuitLamp() {
+  if (!circuitBulb) return;
+  const cnt = {};
+  for (const [k, t] of Object.entries(answered)) if (k.startsWith("circ_") && t !== null && t !== undefined) cnt[t] = (cnt[t] || 0) + 1;
+  const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  const m = circuitBulb.material;
+  if (!best || game.state === "lobby") { m.color.set("#e5e7eb"); m.emissive.set("#000000"); m.userData.on = false; }
+  else { m.color.set("#fef9c3"); m.emissive.set(TEAM_COLORS[+best[0]]); m.userData.on = true; }
+}
+animated.push(() => { if (circuitBulb && circuitBulb.material.userData.on) circuitBulb.material.emissiveIntensity = 1.2 + Math.sin(performance.now()/250) * 0.4; });
 for (const st of STATIONS) {
   const g = new THREE.Group(); g.position.set(st.x, 0, st.z); scene.add(g);
   labTable(g);
@@ -583,7 +737,7 @@ const st8 = { x: 0, z: 0, rot: 0 };
 const others = new Map();        // id -> {avatar,label,target,name,group}
 let game = { state: "lobby" };   // lobby | playing | finished
 let scores = {};                 // teamIdx -> points
-let answered = {};               // teamIdx -> {qid:true}
+let answered = {};               // qid -> оны алған команда
 let items = {};                  // idx -> takenByTeam (or undefined)
 const wrongLocal = new Set();    // мен қате жауап берген сұрақтар
 
@@ -663,7 +817,7 @@ async function makeFirebaseNet() {
   F.onChildAdded(F.query(R("chat"), F.limitToLast(20)), s => { const m = s.val(); addMsg(m.name + ":", m.text); });
   F.onValue(R("game"), s => onGame(s.val() || { state: "lobby" }));
   F.onValue(R("scores"), s => { scores = s.val() || {}; renderScores(); });
-  F.onValue(R("answered"), s => { answered = s.val() || {}; });
+  F.onValue(R("answered"), s => { answered = s.val() || {}; updateCircuitLamp(); });
   F.onValue(R("items"), s => { items = s.val() || {}; renderItems(); });
 
   const claim = (path) => F.runTransaction(R(path), cur => cur ? undefined : true).then(r => r.committed);
@@ -674,7 +828,11 @@ async function makeFirebaseNet() {
     setGame: g => F.set(R("game"), g),
     resetAll: () => Promise.all([F.set(R("scores"), null), F.set(R("answered"), null), F.set(R("items"), null)]),
     addScore: (team, pts) => F.runTransaction(R(`scores/${team}`), cur => (cur || 0) + pts),
-    claimAnswer: (team, qid) => claim(`answered/${team}/${qid}`),
+    // Сұрақты бірінші дұрыс жауап берген команда ғана алады
+    claimAnswer: async (team, qid) => {
+      const r = await F.runTransaction(R(`answered/${qid}`), cur => (cur === null || cur === undefined) ? team : undefined);
+      return { ok: r.committed, by: r.snapshot.val() };
+    },
     claimItem: async (idx, team) => {
       const r = await F.runTransaction(R(`items/${idx}`), cur => (cur === null || cur === undefined) ? team : undefined);
       return r.committed;
@@ -706,9 +864,12 @@ function makeLocalNet() {
     sendChat: text => addMsg(myName + ":", text),
     getPlayerIds: async () => [myId, ...bots.map(b => b.id)],
     setGame: async g => onGame(JSON.parse(JSON.stringify(g))),
-    resetAll: async () => { scores = {}; answered = {}; items = {}; renderScores(); renderItems(); },
+    resetAll: async () => { scores = {}; answered = {}; items = {}; renderScores(); renderItems(); updateCircuitLamp(); },
     addScore: async (team, pts) => { scores[team] = (scores[team] || 0) + pts; renderScores(); },
-    claimAnswer: async (team, qid) => { answered[team] = answered[team] || {}; if (answered[team][qid]) return false; answered[team][qid] = true; return true; },
+    claimAnswer: async (team, qid) => {
+      if (answered[qid] !== undefined) return { ok: false, by: answered[qid] };
+      answered[qid] = team; updateCircuitLamp(); return { ok: true, by: team };
+    },
     claimItem: async (idx, team) => { if (items[idx] !== undefined) return false; items[idx] = team; renderItems(); return true; },
     joinLate: async (id, team) => { game.teams[id] = team; refreshLabels(); },
   };
@@ -734,12 +895,16 @@ function onGame(g) {
     }
     addMsg("🚀", "Ойын басталды! Командаңмен бірге сұрақтарға жауап бер және сары датчиктерді жина!");
   }
-  document.getElementById("final").style.display = game.state === "finished" ? "flex" : "none";
+  if (prev !== "finished" && game.state === "finished") finalClosed = false;
+  document.getElementById("final").style.display = game.state === "finished" && !finalClosed ? "flex" : "none";
   if (game.state === "finished") showFinal();
-  refreshLabels(); renderScores(); renderItems();
+  refreshLabels(); renderScores(); renderItems(); updateCircuitLamp();
 }
+let finalClosed = false;
+document.getElementById("finalClose").onclick = () => { finalClosed = true; document.getElementById("final").style.display = "none"; };
 function renderScores() {
   drawBoard();
+  if (game.state === "finished") showFinal();   // ұпайлар кейін келсе де итог дұрыс болады
   const box = document.getElementById("scores");
   if (!game.teamCount) { box.textContent = "Ойын әлі басталған жоқ"; return; }
   box.innerHTML = "";
@@ -778,44 +943,167 @@ document.getElementById("hReset").onclick = async () => { await net.resetAll(); 
 
 // ---------- Сұрақ терезесі ----------
 const quiz = document.getElementById("quiz");
+const quizBox = quiz.querySelector(".box");
 let quizOpen = false;
+function stationTasks(station) {
+  return station.type === "circuit"
+    ? CIRCUITS.map((c, i) => ({ ...c, qid: `circ_${i}` }))
+    : station.questions.map((q, i) => ({ ...q, qid: `${station.id}_${i}` }));
+}
 function nextQuestion(station) {
-  const t = myTeam(); const done = (answered[t] || {});
-  return station.questions.map((q,i) => ({ ...q, qid: `${station.id}_${i}` }))
-    .find(q => !done[q.qid] && !wrongLocal.has(q.qid));
+  return stationTasks(station).find(q => answered[q.qid] === undefined && !wrongLocal.has(q.qid));
+}
+// Жауапты тексеру нәтижесі: ұпай беру немесе басқа команда үлгергенін айту
+async function submitResult(station, q, correct, pts) {
+  const t = myTeam(); const res = document.getElementById("qResult");
+  if (!correct) {
+    wrongLocal.add(q.qid);
+    res.style.color = "#ef4444"; res.textContent = "❌ Қате. Бұл тапсырманы енді командаласың шешсін!";
+    return false;
+  }
+  const r = await net.claimAnswer(t, q.qid);
+  if (r.ok) {
+    await net.addScore(t, pts);
+    res.style.color = "#22c55e"; res.textContent = `✅ Дұрыс! +${pts} ұпай командаға`;
+    net.sendChat(`✅ ${TEAM_NAMES[t]} командасы "${station.name}" тапсырмасын орындады (+${pts})`);
+    return true;
+  }
+  res.style.color = "#eab308";
+  res.textContent = r.by === t ? "Командаласың жауап беріп қойды 🙂" : `⚡ ${TEAM_NAMES[r.by] || "Басқа"} командасы бұрын үлгерді!`;
+  return false;
 }
 function openQuiz(station) {
   const t = myTeam();
   if (game.state !== "playing" || t === undefined) return;
   const q = nextQuestion(station);
-  document.getElementById("qStation").textContent = station.name;
   document.getElementById("qResult").textContent = "";
   const opts = document.getElementById("qOpts"); opts.innerHTML = "";
-  if (!q) {
-    document.getElementById("qText").textContent = "✅ Бұл үстелдегі сұрақтар бітті! Басқа үстелге бар.";
-  } else {
-    document.getElementById("qText").textContent = q.q;
-    q.o.forEach((text, i) => {
-      const b = document.createElement("button"); b.textContent = `${"ABCD"[i]}) ${text}`;
-      b.onclick = async () => {
-        [...opts.children].forEach(x => x.disabled = true);
-        const res = document.getElementById("qResult");
-        if (i === q.correct) {
-          if (await net.claimAnswer(t, q.qid)) {
-            await net.addScore(t, POINTS_Q);
-            res.style.color = "#22c55e"; res.textContent = `✅ Дұрыс! +${POINTS_Q} ұпай командаға`;
-            net.sendChat(`✅ ${TEAM_NAMES[t]} командасы "${station.name}" сұрағына дұрыс жауап берді`);
-          } else { res.style.color = "#eab308"; res.textContent = "Командаластарың бұл сұраққа жауап беріп қойды 🙂"; }
-        } else {
-          wrongLocal.add(q.qid);
-          res.style.color = "#ef4444"; res.textContent = "❌ Қате. Бұл сұрақты енді командаласың шешсін!";
-        }
-        setTimeout(() => { if (quizOpen) openQuiz(station); }, 1500);
-      };
-      opts.appendChild(b);
-    });
-  }
+  quizBox.classList.toggle("wide", station.type === "circuit" && !!q);
   quiz.style.display = "flex"; quizOpen = true;
+  if (!q) {
+    document.getElementById("qStation").textContent = station.name;
+    document.getElementById("qText").textContent = "✅ Бұл үстелдегі тапсырмалар бітті! Басқа үстелге бар.";
+    return;
+  }
+  if (station.type === "circuit") { openCircuit(station, q); return; }
+  const list = stationTasks(station);
+  document.getElementById("qStation").textContent = `${station.name} • сұрақ ${list.indexOf(list.find(x => x.qid === q.qid)) + 1}/${list.length}`;
+  document.getElementById("qText").textContent = q.q;
+  q.o.forEach((text, i) => {
+    const b = document.createElement("button"); b.textContent = `${"ABCD"[i]}) ${text}`;
+    b.onclick = async () => {
+      [...opts.children].forEach(x => x.disabled = true);
+      b.style.background = i === q.correct ? "#166534" : "#7f1d1d";
+      await submitResult(station, q, i === q.correct, POINTS_Q);
+      setTimeout(() => { if (quizOpen) openQuiz(station); }, 1500);
+    };
+    opts.appendChild(b);
+  });
+}
+
+// =====================================================================
+// «СХЕМАНЫ ЖИНА» — шартты белгілер (SVG) және ойын логикасы
+// =====================================================================
+function symSVG(p) {
+  const L = (x1, y1, x2, y2, w = 2.5) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>`;
+  const leads = a => L(-32, 0, -a, 0) + L(a, 0, 32, 0);
+  const T = (t, y, s, fill = "#e2e8f0") => `<text x="0" y="${y}" font-size="${s}" text-anchor="middle" fill="${fill}" stroke="none" font-weight="bold" font-family="Arial">${t}</text>`;
+  switch (p.sym) {
+    case "bat":  return L(-32,0,-5,0) + L(-5,-15,-5,15,3) + L(5,-8,5,8,6) + L(5,0,32,0) + `<text x="-17" y="-8" font-size="13" fill="#f87171" stroke="none">+</text>`;
+    case "lamp": return `<g class="lightable">${leads(13)}<circle r="13" fill="#0f172a" stroke-width="2.5"/>${L(-9,-9,9,9,2)}${L(-9,9,9,-9,2)}</g>`;
+    case "sw":   return L(-32,0,-12,0) + `<circle cx="-12" r="2.5"/>` + L(-12,0,12,-14) + `<circle cx="13" r="2.5"/>` + L(13,0,32,0);
+    case "res":  return leads(16) + `<rect x="-16" y="-7" width="32" height="14" fill="#0f172a" stroke-width="2.5"/>`;
+    case "cap":  return L(-32,0,-5,0) + L(-5,-13,-5,13,3) + L(5,-13,5,13,3) + L(5,0,32,0);
+    case "led":  return `<g class="lightable">${leads(10)}<polygon points="-10,-10 -10,10 8,0" fill="#0f172a" stroke-width="2.5"/>${L(8,-10,8,10,3)}${L(-1,-13,6,-20,1.5)}${L(5,-11,12,-18,1.5)}</g>`;
+    case "amm":  return leads(13) + `<circle r="13" fill="#0f172a" stroke-width="2.5"/>` + T("A", 5, 15);
+    case "volt": return leads(13) + `<circle r="13" fill="#0f172a" stroke-width="2.5"/>` + T("V", 5, 15);
+    case "no":   return L(-32,0,-12,0) + L(12,0,32,0) + L(-12,0,-12,-4) + L(12,0,12,-4) + L(-15,-10,15,-10,3) + L(0,-10,0,-20) + L(-6,-20,6,-20);
+    case "nc":   return L(-32,0,-12,0) + L(12,0,32,0) + L(-12,0,-12,5) + L(12,0,12,5) + L(-15,7,15,7,3) + L(0,7,0,-18) + L(-6,-18,6,-18);
+    case "coil": return `<g class="lightable">${leads(17)}<rect x="-17" y="-11" width="34" height="22" fill="#0f172a" stroke-width="2.5"/></g>` + T("KM", 4, 11);
+    case "kmc":  return L(-32,0,-11,0) + L(-11,0,12,-12) + L(12,-5,12,5) + L(12,0,32,0) + T("KM", -15, 10, "#93c5fd");
+    case "blk":  return L(-50,0,-44,0) + L(44,0,50,0) + `<rect x="-44" y="-20" width="88" height="40" rx="6" fill="#1e3a8a" stroke-width="2"/>` + T(p.text, 5, 13);
+  }
+  return "";
+}
+function tf(x, y, dir) { return `translate(${x},${y})${dir === "v" ? " rotate(90)" : ""}`; }
+function boxDims(dir) { return dir === "b" ? [-50, -26, 100, 52] : [-32, -22, 64, 44]; }
+
+function circuitSVG(c, st) {
+  let s = `<svg viewBox="0 0 420 ${c.h}" class="circ${st.on ? " on" : ""}" xmlns="http://www.w3.org/2000/svg">`;
+  s += c.wires.map(p => `<polyline points="${p}" class="wire"/>`).join("");
+  for (const x of c.arrows || []) s += `<polygon points="${x},90 ${x-12},83 ${x-12},97" class="node"/>`;
+  for (const [x, y] of c.nodes || []) s += `<circle cx="${x}" cy="${y}" r="5" class="node"/>`;
+  for (const [x, y, dir, id] of c.fixed || []) {
+    const [bx, by, bw, bh] = boxDims(dir);
+    s += `<g transform="${tf(x, y, dir)}"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#0b1220"/><g class="sym">${symSVG(PARTS[id])}</g></g>`;
+  }
+  c.slots.forEach(([x, y, dir], i) => {
+    const [bx, by, bw, bh] = boxDims(dir);
+    const p = st.placed[i];
+    const cls = ["slot", p ? "filled" : "empty", st.bad.includes(i) ? "bad" : "", st.done && !st.bad.includes(i) ? "good" : "", st.sel && !p ? "ready" : ""].join(" ");
+    s += `<g class="${cls}" data-slot="${i}" transform="${tf(x, y, dir)}"><rect class="sbox" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6"/>`;
+    s += p ? `<g class="sym">${symSVG(PARTS[p])}</g>` : `<text class="slotNum" x="0" y="5" text-anchor="middle"${dir === "v" ? ' transform="rotate(-90)"' : ""}>?</text>`;
+    s += `</g>`;
+  });
+  for (const [x, y, t] of c.texts || []) s += `<text x="${x}" y="${y}" fill="#94a3b8" font-size="12" text-anchor="middle" font-family="Arial">${t}</text>`;
+  return s + `</svg>`;
+}
+function partChipSVG(id) {
+  const p = PARTS[id], wide = p.sym === "blk";
+  return `<svg viewBox="${wide ? "-56 -26 112 52" : "-36 -24 72 48"}"><g class="sym">${symSVG(p)}</g></svg>`;
+}
+
+function openCircuit(station, q) {
+  const all = stationTasks(station);
+  document.getElementById("qStation").textContent = `${station.name} • схема ${all.findIndex(x => x.qid === q.qid) + 1}/${all.length} • ${q.pts} ұпай`;
+  document.getElementById("qText").textContent = `🔌 ${q.title}. ${q.task}`;
+  const opts = document.getElementById("qOpts");
+  const st = { placed: Array(q.slots.length).fill(null), sel: null, bad: [], on: false, done: false, hint: false };
+
+  function render() {
+    opts.innerHTML = circuitSVG(q, st) +
+      `<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Бөлшекті таңда → схемадағы <b style="color:#38bdf8">?</b> орнын бас. Қайта басса — алынады.</div>` +
+      `<div id="parts"></div>` +
+      (st.hint ? `<div id="qHint">💡 ${q.hint}</div>` : "") +
+      `<div class="row2"><button class="btn alt" id="hintBtn" style="flex:1;margin:0">💡 Кеңес</button>` +
+      `<button class="btn" id="checkBtn" style="flex:2;margin:0">✔ Тексеру</button></div>`;
+    const parts = document.getElementById("parts");
+    for (const id of q.palette) {
+      const b = document.createElement("button");
+      b.innerHTML = partChipSVG(id) + `<span>${PARTS[id].name}</span>`;
+      b.disabled = st.done || st.placed.includes(id);
+      if (st.sel === id) b.classList.add("sel");
+      b.onclick = () => { st.sel = st.sel === id ? null : id; render(); };
+      parts.appendChild(b);
+    }
+    opts.querySelectorAll("[data-slot]").forEach(el => el.onclick = () => {
+      if (st.done) return;
+      const i = +el.dataset.slot;
+      if (st.sel) { st.placed[i] = st.sel; st.sel = null; }
+      else if (st.placed[i]) st.placed[i] = null;
+      render();
+    });
+    document.getElementById("hintBtn").onclick = () => { st.hint = !st.hint; render(); };
+    const chk = document.getElementById("checkBtn");
+    chk.disabled = st.done || st.placed.some(p => !p);
+    chk.style.opacity = chk.disabled ? 0.5 : 1;
+    chk.onclick = check;
+  }
+
+  async function check() {
+    if (st.done) return;
+    const need = q.slots.map(s => s[3]);
+    let bad = [];
+    if (q.any) {           // тізбектей: реті маңызды емес, тек жиыны
+      const pool = [...need];
+      st.placed.forEach((p, i) => { const k = pool.indexOf(p); if (k < 0) bad.push(i); else pool.splice(k, 1); });
+    } else bad = st.placed.map((p, i) => p === need[i] ? -1 : i).filter(i => i >= 0);
+    st.done = true; st.bad = bad; st.on = bad.length === 0; st.sel = null;
+    render();
+    await submitResult(station, q, bad.length === 0, q.pts);
+    setTimeout(() => { if (quizOpen) openQuiz(station); }, bad.length ? 2600 : 2200);
+  }
+  render();
 }
 function closeQuiz() { quiz.style.display = "none"; quizOpen = false; }
 document.getElementById("qClose").onclick = closeQuiz;
