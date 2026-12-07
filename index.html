@@ -27,14 +27,23 @@
   #board h3 { font-size: 14px; margin-bottom: 4px; }
   .teamRow { display: flex; justify-content: space-between; gap: 12px; font-weight: bold; }
   #banner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: #000c; padding: 8px 18px; border-radius: 10px; font-size: 16px; font-weight: bold; text-align: center; }
-  #host { position: fixed; top: 120px; left: 12px; display: none; z-index: 18; }
+  #host { position: fixed; top: 120px; left: 12px; display: none; z-index: 18; width: 230px; max-height: calc(100vh - 300px); overflow-y: auto; }
   #host select { background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 3px; }
   #host button { margin-top: 6px; width: 100%; padding: 7px; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; }
 
   #chat { position: fixed; bottom: 12px; left: 12px; width: 320px; background: #000a; border-radius: 10px; padding: 8px; }
   #msgs { height: 130px; overflow-y: auto; font-size: 13px; margin-bottom: 6px; }
   #msgs div { margin-bottom: 3px; }
-  #chatInput { width: 100%; padding: 8px; border-radius: 6px; border: none; background: #1e293b; color: #fff; }
+  #chatRow { display: flex; gap: 5px; }
+  #chatInput { flex: 1; min-width: 0; padding: 8px; border-radius: 6px; border: none; background: #1e293b; color: #fff; }
+  #chatMode { border: none; border-radius: 6px; background: #334155; color: #fff; padding: 0 8px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  #chatMode.team { background: #7c3aed; }
+  .roomBig { font-size: 22px; color: #facc15; letter-spacing: 3px; }
+  #hPlayers { max-height: 210px; overflow-y: auto; margin-top: 6px; border-top: 1px solid #334155; padding-top: 4px; }
+  .pRow { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
+  .pRow span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+  #host .pRow button { width: auto; margin: 0; padding: 2px 6px; background: #7f1d1d; }
+  #mvp { margin-top: 14px; font-size: 16px; color: #cbd5e1; }
 
   /* Дөңгелек джойстик (телефон үшін) */
   #joy { position: fixed; bottom: 28px; right: 28px; width: 140px; height: 140px; border-radius: 50%;
@@ -116,6 +125,8 @@
     <input id="nameInput" maxlength="16" placeholder="Мысалы: Асқар">
     <label>Тобың</label>
     <input id="groupInput" maxlength="12" value="АТП-24">
+    <label id="roomLabel">Бөлме коды (мұғалім береді)</label>
+    <input id="roomInput" maxlength="6" inputmode="numeric" placeholder="Мысалы: 4821">
     <label>Киімнің түсі</label>
     <div class="colors" id="colors"></div>
     <div id="teacherBox">
@@ -140,16 +151,23 @@
 
 <div class="panel" id="host">
   <b>👩‍🏫 Мұғалім пульті</b><br>
+  Бөлме: <b class="roomBig" id="roomCode">—</b>
+  <button id="copyLink" style="background:#2563eb">🔗 Оқушыларға сілтемені көшіру</button>
   Командалар: <select id="hTeams"><option>2</option><option selected>3</option><option>4</option></select><br>
   Уақыт: <select id="hTime"><option value="180">3 мин</option><option value="300" selected>5 мин</option><option value="600">10 мин</option></select>
   <button id="hStart" style="background:#22c55e">▶ Бастау (командаларға бөлу)</button>
+  <button id="hAdd" style="background:#0891b2">⏱ +1 минут қосу</button>
   <button id="hStop" style="background:#ef4444">■ Аяқтау</button>
   <button id="hReset" style="background:#475569">↺ Қайта орнату</button>
+  <div id="hPlayers"></div>
 </div>
 
 <div id="chat">
   <div id="msgs"></div>
-  <input id="chatInput" maxlength="120" placeholder="Хабарлама жаз да Enter бас...">
+  <div id="chatRow">
+    <input id="chatInput" maxlength="120" placeholder="Хабарлама жаз да Enter бас...">
+    <button id="chatMode" title="Кімге жазамыз">🌐 Бәріне</button>
+  </div>
 </div>
 
 <div id="rotateHint">📱↻<br><br>Телефонды көлденең бұр —<br>ойнауға ыңғайлы болады</div>
@@ -167,6 +185,7 @@
 <div id="final"><div>
   <h1 id="finalTitle"></h1>
   <div id="finalList"></div>
+  <div id="mvp"></div>
   <button class="btn alt" id="finalClose" style="width:200px;margin:18px auto 0">Жабу</button>
 </div></div>
 
@@ -313,7 +332,11 @@ let wantTeacher = false;
 document.getElementById("teacherToggle").onclick = () => {
   wantTeacher = !wantTeacher;
   document.getElementById("teacherBox").style.display = wantTeacher ? "block" : "none";
+  document.getElementById("roomLabel").textContent = wantTeacher ? "Бөлме коды (бос қалдыр — жаңа бөлме ашылады)" : "Бөлме коды (мұғалім береді)";
 };
+// Сілтемеде ?room=4821 болса — код өзі толтырылады
+const urlRoom = (new URLSearchParams(location.search).get("room") || "").replace(/\D/g, "");
+if (urlRoom) document.getElementById("roomInput").value = urlRoom;
 
 // ---------- 3D сахна ----------
 // Әлсіз құрылғыларға (телефон, ескі ноутбук) графиканы жеңілдету
@@ -437,7 +460,7 @@ function drawBoard() {
   g.font = "30px Arial"; g.fillStyle = "#bbf7d0";
   if (!game.teamCount) { g.fillText("Командалық квест • мұғалімді күтеміз...", w/2, 140); }
   else {
-    const left = Math.max(0, Math.ceil((game.startedAt + game.duration*1000 - Date.now())/1000));
+    const left = Math.max(0, Math.ceil((game.startedAt + game.duration*1000 - nowMs())/1000));
     g.fillText(game.state === "finished" ? "🏁 Ойын аяқталды" : `Қалған уақыт: ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`, w/2, 135);
     const list = [...Array(game.teamCount).keys()].map(t => ({ t, p: scores[t] || 0 }));
     const maxP = Math.max(10, ...list.map(x => x.p));
@@ -765,7 +788,21 @@ function makeLabel(text) {
 }
 
 // ---------- Күй ----------
-const myId = Math.random().toString(36).slice(2,10);
+const rndId = () => Math.random().toString(36).slice(2, 10);
+// Бет жаңартылса да сол ойыншы болып қалу үшін (командасы сақталады)
+function stableId(r) {
+  try {
+    const k = "oz_id_" + r; let v = sessionStorage.getItem(k);
+    if (!v) { v = rndId(); sessionStorage.setItem(k, v); }
+    return v;
+  } catch (e) { return rndId(); }
+}
+let myId = rndId();
+let room = "";                   // бөлме коды
+let serverOffset = 0;            // сервер уақыты мен құрылғы уақытының айырмасы
+const nowMs = () => Date.now() + serverOffset;
+let netMode = "none", connOk = true;
+let stats = {};                  // ойыншы id -> { name, team, p }
 let me = null, myLabel = null, myName = "", myGroup = "", isTeacher = false;
 const st8 = { x: 0, z: 0, rot: 0 };
 const others = new Map();        // id -> {avatar,label,target,name,group}
@@ -781,19 +818,26 @@ function teamOf(id) { return game.teams ? game.teams[id] : undefined; }
 function upsertOther(id, d) {
   if (id === myId) return;
   let o = others.get(id);
+  const isNew = !o;
   if (!o) {
     const avatar = makeAvatar(d.color || "#888");
     avatar.position.set(d.x||0, 0, d.z||0); scene.add(avatar);
     o = { avatar, label: makeLabel(d.name) }; others.set(id, o);
     addMsg("🟢", `${d.name} кірді`);
   }
-  o.target = { x: d.x, z: d.z, rot: d.rot }; o.name = d.name; o.group = d.group;
+  o.target = { x: d.x, z: d.z, rot: d.rot }; o.name = d.name; o.group = d.group; o.teacher = !!d.teacher;
   refreshLabels(); updateCount();
+  if (isNew) renderHostList();
 }
 function removeOther(id) {
   const o = others.get(id); if (!o) return;
   scene.remove(o.avatar); o.label.remove(); others.delete(id);
-  addMsg("🔴", `${o.name || "Біреу"} шықты`); updateCount();
+  addMsg("🔴", `${o.name || "Біреу"} шықты`); updateCount(); renderHostList();
+}
+function updateMode() {
+  document.getElementById("mode").textContent =
+    netMode === "demo" ? "🟡 ДЕМО (боттармен)" :
+    connOk ? `🟢 ОНЛАЙН • бөлме ${room}` : "🔴 Байланыс үзілді — қайта қосылуда...";
 }
 function updateCount() { document.getElementById("count").textContent = others.size + 1; }
 function refreshLabels() {
@@ -825,18 +869,57 @@ function addMsg(who, text) {
 // =====================================================================
 let net = null;
 
+class RoomError extends Error {}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+let fbApp = null, fbDb = null, FB = null;
+
 async function makeFirebaseNet() {
-  const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-  const F = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
-  const db = F.getDatabase(initializeApp(firebaseConfig));
-  const R = p => F.ref(db, p);
+  if (!FB) {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    FB = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+    fbApp = initializeApp(firebaseConfig);
+    fbDb = FB.getDatabase(fbApp);
+  }
+  const F = FB, db = fbDb;
+  const RR = p => F.ref(db, p);
+
+  // ----- Бөлме: мұғалім ашады, оқушы код арқылы кіреді -----
+  if (isTeacher && !room) {
+    for (let i = 0; i < 8 && !room; i++) {
+      const c = String(1000 + Math.floor(Math.random() * 9000));
+      if (!(await withTimeout(F.get(RR(`rooms/${c}/meta`)), 8000)).exists()) room = c;
+    }
+    if (!room) throw new RoomError("Бөлме ашылмады, қайталап көр");
+  }
+  const R = p => F.ref(db, `rooms/${room}/${p}`);
+  const meta = (await withTimeout(F.get(R("meta")), 8000)).val();
+  if (!meta) {
+    if (!isTeacher) throw new RoomError(`«${room}» бөлмесі жоқ. Кодты тексер немесе мұғалімнен сұра.`);
+    await F.set(R("meta"), { createdAt: F.serverTimestamp(), teacher: myName });
+  }
+  myId = stableId(room);
+  if (isTeacher) history.replaceState(null, "", `?room=${room}`);
+
+  // Сервер уақыты — барлық құрылғыда таймер бірдей болады
+  F.onValue(RR(".info/serverTimeOffset"), s => { serverOffset = s.val() || 0; });
+  try { serverOffset = (await withTimeout(F.get(RR(".info/serverTimeOffset")), 3000)).val() || 0; } catch (e) {}
+
   // Трафикті үнемдеу: аты/түсі бір рет (players), орны — қысқа жол "x|z|rot" (pos)
   const myRef = R(`players/${myId}`), myPos = R(`pos/${myId}`);
   const packPos = () => `${st8.x.toFixed(1)}|${st8.z.toFixed(1)}|${st8.rot.toFixed(1)}`;
-  await F.set(myRef, { name: myName, group: myGroup, color: myColor });
+  const profile = { name: myName, group: myGroup, color: myColor };
+  if (isTeacher) profile.teacher = true;
+  let kicked = false;
+  // Интернет үзіліп, қайта қосылса — ойыншы өзін қайта тіркейді
+  F.onValue(RR(".info/connected"), async s => {
+    connOk = !!s.val(); updateMode();
+    if (!connOk || kicked) return;
+    await F.onDisconnect(myRef).remove();
+    await F.onDisconnect(myPos).remove();
+    F.set(myRef, profile); F.set(myPos, packPos());
+  });
+  await F.set(myRef, profile);
   await F.set(myPos, packPos());
-  F.onDisconnect(myRef).remove();
-  F.onDisconnect(myPos).remove();
 
   const lastPos = {};
   const applyPos = (id, str) => {
@@ -845,27 +928,46 @@ async function makeFirebaseNet() {
     const o = others.get(id); if (o) o.target = { x, z, rot };
   };
   F.onChildAdded(R("players"), s => upsertOther(s.key, { ...s.val(), ...(lastPos[s.key] || { x: 0, z: 0, rot: 0 }) }));
+  F.onChildChanged(R("players"), s => upsertOther(s.key, { ...s.val(), ...(lastPos[s.key] || { x: 0, z: 0, rot: 0 }) }));
   F.onChildRemoved(R("players"), s => removeOther(s.key));
   F.onChildAdded(R("pos"), s => applyPos(s.key, s.val()));
   F.onChildChanged(R("pos"), s => applyPos(s.key, s.val()));
-  // Чат: тек осы кіргеннен кейінгі хабарламалар көрсетіледі (ескілері көрінбейді)
-  let srvOff = 0;
-  try { srvOff = (await F.get(R(".info/serverTimeOffset"))).val() || 0; } catch (e) {}
-  const joinedAt = Date.now() + srvOff - 3000;
-  F.onChildAdded(F.query(R("chat"), F.limitToLast(30)), s => { const m = s.val(); if (m && m.ts && m.ts >= joinedAt) addMsg(m.name + ":", m.text); });
+  // Чат: тек осы кіргеннен кейінгі хабарламалар; командалық хабарлама — тек өз командаңа
+  const joinedAt = nowMs() - 3000;
+  F.onChildAdded(F.query(R("chat"), F.limitToLast(30)), s => {
+    const m = s.val(); if (!m || !m.ts || m.ts < joinedAt) return;
+    if (m.team !== undefined && m.team !== null) {
+      if (!isTeacher && m.team !== myTeam()) return;
+      addMsg(`👥${isTeacher ? TEAM_NAMES[m.team].split(" ")[0] : ""} ${m.name}:`, m.text);
+    } else addMsg(m.name + ":", m.text);
+  });
   F.onValue(R("game"), s => onGame(s.val() || { state: "lobby" }));
   F.onValue(R("scores"), s => { scores = s.val() || {}; renderScores(); });
   F.onValue(R("answered"), s => { answered = s.val() || {}; updateCircuitLamp(); });
   F.onValue(R("items"), s => { items = s.val() || {}; renderItems(); });
+  F.onValue(R("stats"), s => { stats = s.val() || {}; if (game.state === "finished") showFinal(); });
+  // Мұғалім бөлмеден шығарса
+  F.onValue(R(`kicked/${myId}`), s => {
+    if (!s.val() || isTeacher) return;
+    kicked = true;
+    F.onDisconnect(myRef).cancel(); F.goOffline(db);
+    alert("Мұғалім сені бөлмеден шығарды.");
+    location.href = location.pathname;
+  });
 
-  const claim = (path) => F.runTransaction(R(path), cur => cur ? undefined : true).then(r => r.committed);
   return {
     sendPos: () => F.set(myPos, packPos()),
-    sendChat: text => F.push(R("chat"), { name: myName, text, ts: F.serverTimestamp() }),
-    getPlayerIds: async () => Object.keys((await F.get(R("players"))).val() || {}),
+    sendChat: (text, team) => {
+      const m = { name: myName, text, ts: F.serverTimestamp() };
+      if (team !== undefined && team !== null) m.team = team;
+      return F.push(R("chat"), m);
+    },
+    // Тек оқушылар (мұғалімдер командаға кірмейді)
+    getPlayerIds: async () => Object.entries((await F.get(R("players"))).val() || {}).filter(([, v]) => !v.teacher).map(([k]) => k),
     setGame: g => F.set(R("game"), g),
-    resetAll: () => Promise.all([F.set(R("scores"), null), F.set(R("answered"), null), F.set(R("items"), null), F.set(R("chat"), null)]),
+    resetAll: () => Promise.all(["scores", "answered", "items", "chat", "stats"].map(k => F.set(R(k), null))),
     addScore: (team, pts) => F.runTransaction(R(`scores/${team}`), cur => (cur || 0) + pts),
+    addMyPts: pts => F.runTransaction(R(`stats/${myId}`), cur => ({ name: myName, team: myTeam() ?? null, p: ((cur && cur.p) || 0) + pts })),
     // Сұрақты бірінші дұрыс жауап берген команда ғана алады
     claimAnswer: async (team, qid) => {
       const r = await F.runTransaction(R(`answered/${qid}`), cur => (cur === null || cur === undefined) ? team : undefined);
@@ -875,7 +977,12 @@ async function makeFirebaseNet() {
       const r = await F.runTransaction(R(`items/${idx}`), cur => (cur === null || cur === undefined) ? team : undefined);
       return r.committed;
     },
-    joinLate: (id, team) => F.set(R(`game/teams/${id}`), team),
+    setTeam: (id, team) => F.set(R(`game/teams/${id}`), team),
+    // Уақыт бітсе — кез келген ойыншы аяқтай алады (мұғалім шығып кетсе де)
+    finishGame: startedAt => F.runTransaction(R("game"), cur =>
+      (cur && cur.state === "playing" && cur.startedAt === startedAt) ? { ...cur, state: "finished" } : undefined),
+    addTime: sec => F.runTransaction(R("game/duration"), cur => (cur || 0) + sec),
+    kick: id => Promise.all([F.set(R(`kicked/${id}`), true), F.set(R(`players/${id}`), null), F.set(R(`pos/${id}`), null), F.set(R(`game/teams/${id}`), null)]),
   };
 }
 
@@ -899,17 +1006,21 @@ function makeLocalNet() {
   }, 9000);
   const local = {
     sendPos: () => {},
-    sendChat: text => addMsg(myName + ":", text),
+    sendChat: (text, team) => addMsg((team !== undefined && team !== null ? "👥 " : "") + myName + ":", text),
     getPlayerIds: async () => [myId, ...bots.map(b => b.id)],
     setGame: async g => onGame(JSON.parse(JSON.stringify(g))),
-    resetAll: async () => { scores = {}; answered = {}; items = {}; renderScores(); renderItems(); updateCircuitLamp(); },
+    resetAll: async () => { scores = {}; answered = {}; items = {}; stats = {}; renderScores(); renderItems(); updateCircuitLamp(); },
+    addMyPts: async pts => { stats[myId] = { name: myName, team: myTeam(), p: ((stats[myId] && stats[myId].p) || 0) + pts }; },
+    finishGame: async () => { if (game.state === "playing") onGame({ ...game, state: "finished" }); },
+    addTime: async sec => { game.duration += sec; },
+    kick: async id => removeOther(id),
     addScore: async (team, pts) => { scores[team] = (scores[team] || 0) + pts; renderScores(); },
     claimAnswer: async (team, qid) => {
       if (answered[qid] !== undefined) return { ok: false, by: answered[qid] };
       answered[qid] = team; updateCircuitLamp(); return { ok: true, by: team };
     },
     claimItem: async (idx, team) => { if (items[idx] !== undefined) return false; items[idx] = team; renderItems(); return true; },
-    joinLate: async (id, team) => { game.teams[id] = team; refreshLabels(); },
+    setTeam: async (id, team) => { game.teams[id] = team; refreshLabels(); renderScores(); },
   };
   return local;
 }
@@ -925,12 +1036,12 @@ function onGame(g) {
     // Кеш кірген ойыншы — ең аз командаға қосылады
     const counts = Array(game.teamCount).fill(0);
     Object.values(game.teams).forEach(t => counts[t]++);
-    net.joinLate(myId, counts.indexOf(Math.min(...counts)));
+    net.setTeam(myId, counts.indexOf(Math.min(...counts)));
   }
   if (prev !== "playing" && game.state === "playing") {
     wrongLocal.clear();
     const mt = myTeam();
-    if (mt !== undefined && me) {   // өз командаңның базасына көшу
+    if (mt !== undefined) {   // өз командаңның базасына көшу
       st8.x = TEAM_BASES[mt][0] + (Math.random()-0.5)*2.5;
       st8.z = TEAM_BASES[mt][1] + (Math.random()-0.5)*2.5;
     }
@@ -939,7 +1050,7 @@ function onGame(g) {
   if (prev !== "finished" && game.state === "finished") finalClosed = false;
   document.getElementById("final").style.display = game.state === "finished" && !finalClosed ? "flex" : "none";
   if (game.state === "finished") showFinal();
-  refreshLabels(); renderScores(); renderItems(); updateCircuitLamp();
+  refreshLabels(); renderScores(); renderItems(); updateCircuitLamp(); renderHostList();
 }
 let finalClosed = false;
 document.getElementById("finalClose").onclick = () => { finalClosed = true; document.getElementById("final").style.display = "none"; };
@@ -966,6 +1077,18 @@ function showFinal() {
   const tie = list.length > 1 && list[1].p === best.p;
   document.getElementById("finalTitle").textContent = tie ? "🤝 Тең түсті!" : `🏆 ${TEAM_NAMES[best.t]} жеңді!`;
   document.getElementById("finalList").innerHTML = list.map((x,i) => `<div style="color:${TEAM_COLORS[x.t]}">${i+1}. ${TEAM_NAMES[x.t]} — ${x.p} ұпай</div>`).join("");
+  // Үздік ойыншылар (аттары textContent арқылы — қауіпсіз)
+  const mvp = document.getElementById("mvp"); mvp.textContent = "";
+  const top = Object.values(stats || {}).filter(x => x && x.p > 0).sort((a, b) => b.p - a.p).slice(0, 3);
+  if (top.length) {
+    const h = document.createElement("div"); h.textContent = "🌟 Үздік ойыншылар"; h.style.fontWeight = "bold"; mvp.appendChild(h);
+    top.forEach((x, i) => {
+      const d = document.createElement("div");
+      d.textContent = `${["🥇","🥈","🥉"][i]} ${x.name} — ${x.p} ұпай`;
+      if (x.team !== null && x.team !== undefined) d.style.color = TEAM_COLORS[x.team];
+      mvp.appendChild(d);
+    });
+  }
 }
 
 // ---------- Мұғалім пульті ----------
@@ -977,8 +1100,38 @@ document.getElementById("hStart").onclick = async () => {
   if (ids.length < teamCount) { alert(`Кемінде ${teamCount} оқушы керек (қазір ${ids.length})`); return; }
   const teams = {}; ids.forEach((id, i) => teams[id] = i % teamCount);       // кездейсоқ, тең бөлу
   await net.resetAll();
-  await net.setGame({ state: "playing", teamCount, duration, startedAt: Date.now(), teams, host: myId });
+  await net.setGame({ state: "playing", teamCount, duration, startedAt: nowMs(), teams, host: myId });
 };
+document.getElementById("hAdd").onclick = () => { if (game.state === "playing") net.addTime(60); };
+document.getElementById("copyLink").onclick = async () => {
+  const url = `${location.origin}${location.pathname}?room=${room}`;
+  try { await navigator.clipboard.writeText(url); addMsg("🔗", "Сілтеме көшірілді: " + url); }
+  catch (e) { prompt("Сілтемені көшір:", url); }
+};
+// Мұғалімге: оқушылар тізімі — команданы ауыстыру және бөлмеден шығару
+function renderHostList() {
+  if (!isTeacher || !net) return;
+  const box = document.getElementById("hPlayers");
+  if (box.contains(document.activeElement)) return;   // таңдап жатқанда жаңартпаймыз
+  box.textContent = "";
+  const studs = [...others].filter(([, o]) => !o.teacher);
+  const h = document.createElement("div"); h.innerHTML = `<b>👥 Оқушылар: ${studs.length}</b>`; box.appendChild(h);
+  for (const [id, o] of studs) {
+    const row = document.createElement("div"); row.className = "pRow";
+    const nm = document.createElement("span"); nm.textContent = o.name; nm.title = o.name + (o.group ? ` (${o.group})` : ""); row.appendChild(nm);
+    if (game.teamCount) {
+      const sel = document.createElement("select");
+      sel.innerHTML = `<option value="">—</option>` + [...Array(game.teamCount).keys()].map(t => `<option value="${t}">${TEAM_NAMES[t]}</option>`).join("");
+      const t = teamOf(id); sel.value = t === undefined || t === null ? "" : String(t);
+      sel.onchange = () => { if (sel.value !== "") net.setTeam(id, +sel.value); sel.blur(); };
+      row.appendChild(sel);
+    }
+    const k = document.createElement("button"); k.textContent = "✖"; k.title = "Бөлмеден шығару";
+    k.onclick = () => { if (confirm(`${o.name} бөлмеден шығарылсын ба?`)) net.kick(id); };
+    row.appendChild(k);
+    box.appendChild(row);
+  }
+}
 document.getElementById("hStop").onclick = () => { if (game.state === "playing") net.setGame({ ...game, state: "finished" }); };
 document.getElementById("hReset").onclick = async () => { await net.resetAll(); await net.setGame({ state: "lobby" }); };
 
@@ -1006,6 +1159,7 @@ async function submitResult(station, q, correct, pts) {
   if (r.ok) {
     await net.addScore(t, pts);
     res.style.color = "#22c55e"; res.textContent = `✅ Дұрыс! +${pts} ұпай командаға`;
+    net.addMyPts(pts);
     net.sendChat(`✅ ${TEAM_NAMES[t]} командасы "${station.name}" тапсырмасын орындады (+${pts})`);
     return true;
   }
@@ -1154,37 +1308,55 @@ const actBtn = document.getElementById("actBtn");
 actBtn.onclick = () => nearStation && openQuiz(nearStation);
 
 // ---------- Кіру ----------
-document.getElementById("joinBtn").onclick = async () => {
+const joinBtn = document.getElementById("joinBtn");
+let joining = false;
+joinBtn.onclick = async () => {
+  if (joining) return;
   myName = document.getElementById("nameInput").value.trim() || "Студент";
   myGroup = document.getElementById("groupInput").value.trim();
+  room = document.getElementById("roomInput").value.replace(/\D/g, "");
+  isTeacher = false;
   if (wantTeacher) {
     if (document.getElementById("teacherCode").value !== TEACHER_CODE) { alert("Код қате"); return; }
     isTeacher = true; myName = "👩‍🏫 " + myName;
-    document.getElementById("host").style.display = "block";
   }
-  document.getElementById("login").style.display = "none";
+  if (ONLINE && !isTeacher && !room) { alert("Бөлме кодын енгіз — оны мұғалім береді.\n(Бөлме коды жоқ болса, мұғалім ретінде кіріп, жаңа бөлме аш.)"); return; }
+  joining = true; joinBtn.disabled = true; joinBtn.textContent = "⏳ Қосылуда...";
   st8.x = (Math.random()-0.5)*6; st8.z = (Math.random()-0.5)*6;
-  me = makeAvatar(myColor); me.position.set(st8.x, 0, st8.z); scene.add(me);
-  myLabel = makeLabel(`${myName} (сен)`);
   try {
     if (!ONLINE) throw new Error("demo");
     net = await makeFirebaseNet();
-    document.getElementById("mode").textContent = "🟢 ОНЛАЙН";
+    netMode = "online";
   } catch (e) {
+    if (e instanceof RoomError) {
+      alert(e.message);
+      joining = false; joinBtn.disabled = false; joinBtn.textContent = "Кіру ▶";
+      return;
+    }
     if (ONLINE) { console.error(e); addMsg("⚠️", "Firebase-ке қосылмады, демо режим"); }
+    myId = rndId();
     net = makeLocalNet();
-    document.getElementById("mode").textContent = "🟡 ДЕМО (боттармен)";
+    netMode = "demo";
     if (!isTeacher) {
       // Демода мұғалім жоқ — ойынды 3 секундтан кейін өзі бастайды
       addMsg("ℹ️", "Демо: ойын 3 секундтан соң автоматты басталады");
       setTimeout(async () => {
         const ids = shuffle(await net.getPlayerIds()); const teams = {};
         ids.forEach((id,i) => teams[id] = i % 2);
-        net.setGame({ state: "playing", teamCount: 2, duration: 180, startedAt: Date.now(), teams, host: myId });
+        net.setGame({ state: "playing", teamCount: 2, duration: 180, startedAt: nowMs(), teams, host: myId });
       }, 3000);
     }
   }
-  refreshLabels();
+  document.getElementById("login").style.display = "none";
+  if (isTeacher) {
+    document.getElementById("host").style.display = "block";
+    document.getElementById("roomCode").textContent = netMode === "online" ? room : "ДЕМО";
+    document.getElementById("copyLink").style.display = netMode === "online" ? "block" : "none";
+  }
+  me = makeAvatar(myColor); me.position.set(st8.x, 0, st8.z); scene.add(me);
+  myLabel = makeLabel(`${myName} (сен)`);
+  updateMode(); refreshLabels(); renderHostList();
+  if (netMode === "online" && !isTeacher) addMsg("🏠", `«${room}» бөлмесіне кірдің. Мұғалімді күт!`);
 };
 
 // ---------- Басқару ----------
@@ -1214,8 +1386,21 @@ joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id) joyMove
 const joyEnd = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; };
 joyEl.addEventListener("pointerup", joyEnd); joyEl.addEventListener("pointercancel", joyEnd);
 const chatInput = document.getElementById("chatInput");
+let chatTeam = false;
+const chatModeBtn = document.getElementById("chatMode");
+chatModeBtn.onclick = () => {
+  chatTeam = !chatTeam;
+  chatModeBtn.textContent = chatTeam ? "👥 Командаға" : "🌐 Бәріне";
+  chatModeBtn.classList.toggle("team", chatTeam);
+};
 chatInput.addEventListener("keydown", e => {
-  if (e.key === "Enter" && chatInput.value.trim() && net) { net.sendChat(chatInput.value.trim()); chatInput.value = ""; chatInput.blur(); }
+  if (e.key === "Enter" && chatInput.value.trim() && net) {
+    const t = myTeam();
+    const toTeam = chatTeam && t !== undefined && t !== null && game.state === "playing";
+    if (chatTeam && !toTeam) addMsg("ℹ️", "Командалық чат ойын кезінде ғана жұмыс істейді — хабар бәріне кетті");
+    net.sendChat(chatInput.value.trim(), toTeam ? t : undefined);
+    chatInput.value = ""; chatInput.blur();
+  }
 });
 function blocked(x, z) {
   if (Math.abs(x) > 19 || Math.abs(z) > 19) return true;
@@ -1236,12 +1421,12 @@ function placeLabel(el, pos) {
 function updateBanner() {
   const b = document.getElementById("banner");
   if (game.state === "playing") {
-    const left = Math.max(0, Math.ceil((game.startedAt + game.duration*1000 - Date.now())/1000));
+    const left = Math.max(0, Math.ceil((game.startedAt + game.duration*1000 - nowMs())/1000));
     b.textContent = `⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
-    // Уақыт бітті — ойынды бастаған адам аяқтайды
-    if (left === 0 && game.host === myId && !finishing) {
+    // Уақыт бітті — кез келген ойыншы аяқтайды (мұғалім шығып кетсе де ойын тұрып қалмайды)
+    if (left === 0 && net && !finishing) {
       finishing = true;
-      net.setGame({ ...game, state: "finished" }).finally(() => finishing = false);
+      Promise.resolve(net.finishGame(game.startedAt)).catch(() => {}).finally(() => setTimeout(() => finishing = false, 2000));
     }
   } else if (game.state === "finished") b.textContent = "🏁 Ойын аяқталды";
   else b.textContent = "⏳ Мұғалім ойынды бастауын күтеміз...";
@@ -1291,6 +1476,7 @@ function loop() {
           claiming = true; m.visible = false; burst(m.position.clone(), TEAM_COLORS[t]);
           if (await net.claimItem(i, t)) {
             await net.addScore(t, POINTS_ITEM);
+            net.addMyPts(POINTS_ITEM);
             net.sendChat(`📡 ${myName} жоғалған датчикті тапты! ${TEAM_NAMES[t]} +${POINTS_ITEM}`);
           }
           claiming = false;
